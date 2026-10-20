@@ -55,6 +55,10 @@ class MayamedCatalogueSeeder extends Seeder
         'Vitamins and Supplements' => 'Vitamins, minerals and supplements.',
         'Gastrointestinal' => 'Stomach, bowel and haemorrhoid medicines.',
         'Hormonal Medications' => 'Hormones and hormone-related medicines.',
+        'Cardiovascular' => 'Heart and blood-pressure medicines.',
+        'Antivirals' => 'Antiviral medicines and creams.',
+        'ENT' => 'Ear, nose and throat preparations.',
+        'Other' => 'Medicines the invoices do not classify further.',
         // --- new, required by the invoices ---
         'Anthelmintics' => 'Deworming medicines: albendazole, mebendazole.',
         'Neurology and Antiepileptics' => 'Epilepsy, neuropathic pain and related nervous-system medicines.',
@@ -361,6 +365,474 @@ class MayamedCatalogueSeeder extends Seeder
         ],
     ];
 
+    /**
+     * The September and October invoices (CR-00016546, CA-00009742,
+     * CR-00016961, CR-00016560, CRSI-ST1-01-0005995/6, CR-00016664).
+     *
+     * Same rules as DRUGS: packing only where the paper states it. "10 to 10"
+     * and "tong" are the same 10x10 notation written two ways, and "of N"
+     * stays a pack of N. Where no count is printed the row is one rung, sold
+     * whole - a pack of aspirin is not guessed to hold 30.
+     */
+    private const LATE_DRUGS = [
+        // --- Antibiotics -----------------------------------------------------
+        [
+            'name' => 'Miraclin', 'generic_name' => 'Doxycycline', 'strength' => '100mg',
+            'form' => 'capsule', 'unit_of_measure' => 'capsule',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'base' => 'capsule'],
+            'category' => 'Antibiotics',
+        ],
+        [
+            'name' => 'Ceftriaxone', 'generic_name' => 'Ceftriaxone', 'strength' => '1g',
+            'form' => 'injection', 'unit_of_measure' => 'vial',
+            'category' => 'Antibiotics',
+            'note' => 'IM/IV injection, billed by the vial.',
+        ],
+        [
+            'name' => 'Zindolin', 'generic_name' => 'Ciprofloxacin', 'strength' => '500mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Antibiotics',
+        ],
+        [
+            'name' => 'Gofen', 'generic_name' => 'Gofen', 'strength' => '400mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 6, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Antibiotics',
+            'note' => '6*10 on the invoice.',
+        ],
+        [
+            'name' => 'Gofen Suspension', 'generic_name' => 'Gofen', 'strength' => '100ml',
+            'form' => 'oral suspension', 'unit_of_measure' => 'bottle',
+            'category' => 'Antibiotics',
+        ],
+        [
+            'name' => 'Clavomid', 'generic_name' => 'Amoxicillin/Clavulanate', 'strength' => '625mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 20, 'base' => 'tablet'],
+            'category' => 'Antibiotics',
+        ],
+        [
+            'name' => 'Merolam', 'generic_name' => null, 'strength' => '250mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 20, 'base' => 'tablet'],
+            'category' => 'Antibiotics',
+            'note' => 'Of 20. The invoice gives the brand and strength only.',
+        ],
+        [
+            'name' => 'Cetrax', 'generic_name' => null, 'strength' => '30ml',
+            'form' => 'oral suspension', 'unit_of_measure' => 'bottle',
+            'category' => 'Antibiotics',
+        ],
+        [
+            'name' => 'Tindazole', 'generic_name' => 'Tinidazole', 'strength' => '500mg',
+            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'category' => 'Antibiotics',
+            'note' => 'Billed by the pack; no count is printed, so it is sold whole.',
+        ],
+        [
+            'name' => 'Cefe', 'generic_name' => 'Cefixime', 'strength' => '500mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Antibiotics',
+            'note' => '10*10 on the invoice.',
+        ],
+        [
+            'name' => 'Cefe-Denk', 'generic_name' => null, 'strength' => null,
+            'form' => 'injection', 'unit_of_measure' => 'vial',
+            'packing' => ['top' => 'pack', 'top_holds' => 20, 'base' => 'vial'],
+            'category' => 'Antibiotics',
+            'note' => 'Of 20 vials. The invoice names no active ingredient.',
+        ],
+        [
+            'name' => 'Klamoks', 'generic_name' => 'Amoxicillin/Clavulanate', 'strength' => '228mg/5ml',
+            'form' => 'oral suspension', 'unit_of_measure' => 'bottle',
+            'category' => 'Antibiotics',
+            'note' => 'A different strength from the existing Klamoks 156mg/5ml.',
+        ],
+        [
+            'name' => 'Benzathene Pen', 'generic_name' => 'Benzathine Penicillin', 'strength' => '2.4MU',
+            'form' => 'injection', 'unit_of_measure' => 'vial',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'base' => 'vial'],
+            'category' => 'Antibiotics',
+            'note' => 'Of 10 vials.',
+        ],
+
+        // --- Antivirals ------------------------------------------------------
+        [
+            'name' => 'Aciclovir', 'generic_name' => 'Aciclovir', 'strength' => '400mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Antivirals',
+            'note' => 'Printed "Acivlovil" and "Acivlovir" on the invoices; 10*10.',
+        ],
+        [
+            'name' => 'Aciclovir Cream', 'generic_name' => 'Aciclovir', 'strength' => '5%',
+            'form' => 'cream', 'unit_of_measure' => 'tube',
+            'category' => 'Antivirals',
+        ],
+
+        // --- Analgesics and Antipyretics -------------------------------------
+        [
+            'name' => 'Paracetamol', 'generic_name' => 'Paracetamol', 'strength' => '250/5ml',
+            'form' => 'oral suspension', 'unit_of_measure' => 'bottle',
+            'category' => 'Analgesics and Antipyretics',
+            'note' => 'Poro brand.',
+        ],
+        [
+            'name' => 'Aspirin', 'generic_name' => 'Aspirin', 'strength' => '81mg',
+            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'category' => 'Analgesics and Antipyretics',
+            'note' => 'Easprin. Billed by the pack with no count, so it is sold whole.',
+        ],
+        [
+            'name' => 'Para Denk', 'generic_name' => 'Paracetamol', 'strength' => '125mg',
+            'form' => 'suppository', 'unit_of_measure' => 'suppository',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'base' => 'suppository'],
+            'category' => 'Analgesics and Antipyretics',
+            'note' => 'Of 10. The invoice does not say whether it is a tablet or a suppository; the strength is the paediatric suppository one.',
+        ],
+        [
+            'name' => 'Arten', 'generic_name' => 'Paracetamol', 'strength' => '250mg',
+            'form' => 'suppository', 'unit_of_measure' => 'suppository',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'base' => 'suppository'],
+            'category' => 'Analgesics and Antipyretics',
+            'note' => 'Suppository of 10.',
+        ],
+        [
+            'name' => 'Panadol Advance', 'generic_name' => 'Paracetamol', 'strength' => '500mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Analgesics and Antipyretics',
+            'note' => '10*10 on the invoice.',
+        ],
+
+        // --- Gastrointestinal ------------------------------------------------
+        [
+            'name' => 'Oberem', 'generic_name' => 'Ondansetron', 'strength' => null,
+            'form' => 'syrup', 'unit_of_measure' => 'bottle',
+            'category' => 'Gastrointestinal',
+            'note' => 'The invoice writes the generic as "Ondasteron".',
+        ],
+        [
+            'name' => 'Buscopan', 'generic_name' => 'Hyoscine Butylbromide', 'strength' => null,
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 30, 'base' => 'tablet'],
+            'category' => 'Gastrointestinal',
+            'note' => 'Of 30 tablets.',
+        ],
+        [
+            'name' => 'Dizinil', 'generic_name' => 'Dimenhydrinate', 'strength' => null,
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Gastrointestinal',
+            'note' => '"10 to 10" on the invoice: 10 strips of 10.',
+        ],
+        [
+            'name' => 'Imatox', 'generic_name' => 'Ondansetron', 'strength' => '4mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Gastrointestinal',
+            'note' => '1*10: one strip of ten.',
+        ],
+        [
+            'name' => 'Imatox Injection', 'generic_name' => 'Ondansetron', 'strength' => null,
+            'form' => 'injection', 'unit_of_measure' => 'pack',
+            'category' => 'Gastrointestinal',
+            'note' => 'Billed by the pack; the invoice does not print how many ampoules are inside.',
+        ],
+        [
+            'name' => 'OPS', 'generic_name' => null, 'strength' => '20.5mg',
+            'form' => 'sachet', 'unit_of_measure' => 'sachet',
+            'packing' => ['top' => 'box', 'top_holds' => 50, 'base' => 'sachet'],
+            'category' => 'Gastrointestinal',
+            'note' => 'Epharm, of 50 sachets. The invoice gives no active ingredient.',
+        ],
+
+        // --- Cardiovascular --------------------------------------------------
+        [
+            'name' => 'Roxipinn', 'generic_name' => 'Rivaroxaban', 'strength' => null,
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 30, 'base' => 'tablet'],
+            'category' => 'Cardiovascular',
+            'note' => 'Of 30 tablets. No strength is printed.',
+        ],
+        [
+            'name' => 'Amlo Denk', 'generic_name' => null, 'strength' => '5+5',
+            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'category' => 'Cardiovascular',
+            'note' => '"tong" is the 10x10 notation, but the count is not printed, so it is sold whole.',
+        ],
+        [
+            'name' => 'Clopidogrel', 'generic_name' => 'Clopidogrel', 'strength' => '75mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 2, 'middle' => 'strip', 'middle_holds' => 14, 'base' => 'tablet'],
+            'category' => 'Cardiovascular',
+            'note' => 'Cladinil, 2*14.',
+        ],
+        [
+            'name' => 'Fito-Alfa', 'generic_name' => 'Alfuzosin', 'strength' => null,
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 3, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Cardiovascular',
+            'note' => '3*10.',
+        ],
+        [
+            'name' => 'Convenium Plus', 'generic_name' => null, 'strength' => '150/12.5',
+            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'category' => 'Cardiovascular',
+            'note' => 'Billed by the pack; no count is printed.',
+        ],
+
+        // --- Ophthalmology ---------------------------------------------------
+        [
+            'name' => 'Dorzy-T', 'generic_name' => 'Dorzolamide/Timolol', 'strength' => '2%/0.5%',
+            'form' => 'eye drop', 'unit_of_measure' => 'tube',
+            'category' => 'Ophthalmology',
+        ],
+        [
+            'name' => 'Optidrop', 'generic_name' => 'Dorzolamide/Timolol', 'strength' => null,
+            'form' => 'eye drop', 'unit_of_measure' => 'tube',
+            'category' => 'Ophthalmology',
+        ],
+        [
+            'name' => 'Lofto', 'generic_name' => 'Dexamethasone', 'strength' => null,
+            'form' => 'eye drop', 'unit_of_measure' => 'tube',
+            'category' => 'Ophthalmology',
+        ],
+
+        // --- ENT and Respiratory ---------------------------------------------
+        [
+            'name' => 'Flixase', 'generic_name' => 'Fluticasone Furoate', 'strength' => '27.5mcg',
+            'form' => 'nasal spray', 'unit_of_measure' => 'pack',
+            'category' => 'ENT',
+            'note' => 'Billed by the pack; the spray itself is one sellable unit.',
+        ],
+        [
+            'name' => 'Xylometazoline Nasal Drop', 'generic_name' => 'Xylometazoline', 'strength' => '0.1%',
+            'form' => 'nasal drop', 'unit_of_measure' => 'tube',
+            'category' => 'ENT',
+        ],
+        [
+            'name' => 'Mometasone Nasal Spray', 'generic_name' => 'Mometasone', 'strength' => null,
+            'form' => 'nasal spray', 'unit_of_measure' => 'tube',
+            'category' => 'ENT',
+            'note' => 'Monetin brand; billed by the tube.',
+        ],
+        [
+            'name' => 'Tabunex', 'generic_name' => null, 'strength' => null,
+            'form' => 'nasal drop', 'unit_of_measure' => 'tube',
+            'category' => 'ENT',
+        ],
+        [
+            'name' => 'Cefol', 'generic_name' => null, 'strength' => '100ml',
+            'form' => 'syrup', 'unit_of_measure' => 'bottle',
+            'category' => 'Respiratory',
+            'note' => 'Cough syrup.',
+        ],
+        [
+            'name' => 'Diphenhydramine Syrup', 'generic_name' => 'Diphenhydramine', 'strength' => null,
+            'form' => 'syrup', 'unit_of_measure' => 'bottle',
+            'category' => 'Respiratory',
+            'note' => 'The paediatric line on CR-00016961.',
+        ],
+        [
+            'name' => 'Koflyn', 'generic_name' => 'Diphenhydramine', 'strength' => null,
+            'form' => 'syrup', 'unit_of_measure' => 'bottle',
+            'category' => 'Respiratory',
+        ],
+        [
+            'name' => 'Ibuclod Plus', 'generic_name' => null, 'strength' => null,
+            'form' => 'syrup', 'unit_of_measure' => 'bottle',
+            'category' => 'Respiratory',
+        ],
+        [
+            'name' => 'A-Ferin Plus', 'generic_name' => null, 'strength' => null,
+            'form' => 'syrup', 'unit_of_measure' => 'bottle',
+            'category' => 'Respiratory',
+        ],
+
+        // --- Dermatology -----------------------------------------------------
+        [
+            'name' => 'FoliH Fort Cream', 'generic_name' => null, 'strength' => '30g',
+            'form' => 'cream', 'unit_of_measure' => 'tube',
+            'category' => 'Dermatology',
+        ],
+        [
+            'name' => 'Hydrocortisone Cream', 'generic_name' => 'Hydrocortisone', 'strength' => '15g',
+            'form' => 'cream', 'unit_of_measure' => 'tube',
+            'category' => 'Dermatology',
+            'note' => 'Cortile brand. Distinct from Netracort ointment: a different form and brand.',
+        ],
+        [
+            'name' => 'Ketazol', 'generic_name' => 'Ketoconazole', 'strength' => '40g',
+            'form' => 'cream', 'unit_of_measure' => 'tube',
+            'category' => 'Dermatology',
+        ],
+        [
+            'name' => 'Tridat Gel', 'generic_name' => 'Clindamycin', 'strength' => '1%',
+            'form' => 'gel', 'unit_of_measure' => 'tube',
+            'category' => 'Dermatology',
+            'note' => '20g.',
+        ],
+        [
+            'name' => 'Nitrofurazone Ointment', 'generic_name' => 'Nitrofurazone', 'strength' => '50g',
+            'form' => 'ointment', 'unit_of_measure' => 'tube',
+            'category' => 'Dermatology',
+        ],
+
+        // --- Neurology -------------------------------------------------------
+        [
+            'name' => 'Risperdone', 'generic_name' => 'Risperidone', 'strength' => '2mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Neurology and Antiepileptics',
+            'note' => 'Remedia brand, 10*10.',
+        ],
+        [
+            'name' => 'Chlorpromazine', 'generic_name' => 'Chlorpromazine', 'strength' => '100mg',
+            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'category' => 'Neurology and Antiepileptics',
+            'note' => 'Bipronil. Billed by the pack; no count is printed.',
+        ],
+
+        // --- Chronic Care ----------------------------------------------------
+        [
+            'name' => 'Metformin', 'generic_name' => 'Metformin', 'strength' => '500mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Chronic Care',
+            'note' => 'Formenin, 10 to 10.',
+        ],
+        [
+            'name' => 'Cleep', 'generic_name' => 'Glimepiride', 'strength' => '4mg',
+            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'category' => 'Chronic Care',
+            'note' => 'The invoice prints "4g"; glimepiride is dosed in mg, so it is recorded as 4mg. No pack count is printed.',
+        ],
+        [
+            'name' => 'PTU', 'generic_name' => 'Propylthiouracil', 'strength' => '100mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
+            'category' => 'Chronic Care',
+            'note' => '10*10.',
+        ],
+
+        // --- Vitamins and Supplements ----------------------------------------
+        [
+            'name' => 'Nativ', 'generic_name' => null, 'strength' => null,
+            'form' => 'capsule', 'unit_of_measure' => 'capsule',
+            'packing' => ['top' => 'pack', 'top_holds' => 30, 'base' => 'capsule'],
+            'category' => 'Vitamins and Supplements',
+            'note' => 'Liver-support supplement, of 30 capsules.',
+        ],
+        [
+            'name' => 'Pregnavie Essentials', 'generic_name' => null, 'strength' => null,
+            'form' => 'capsule', 'unit_of_measure' => 'capsule',
+            'packing' => ['top' => 'pack', 'top_holds' => 30, 'base' => 'capsule'],
+            'category' => 'Vitamins and Supplements',
+            'note' => 'Of 30 capsules.',
+        ],
+        [
+            'name' => 'Pregnavie Complete', 'generic_name' => null, 'strength' => null,
+            'form' => 'capsule', 'unit_of_measure' => 'capsule',
+            'packing' => ['top' => 'pack', 'top_holds' => 30, 'base' => 'capsule'],
+            'category' => 'Vitamins and Supplements',
+            'note' => 'Of 30 capsules.',
+        ],
+        [
+            'name' => 'Juvil', 'generic_name' => 'Essential Phospholipids', 'strength' => null,
+            'form' => 'capsule', 'unit_of_measure' => 'capsule',
+            'packing' => ['top' => 'pack', 'top_holds' => 30, 'base' => 'capsule'],
+            'category' => 'Vitamins and Supplements',
+            'note' => 'Of 30 capsules.',
+        ],
+        [
+            'name' => 'Livolin', 'generic_name' => 'Essential Phospholipids', 'strength' => null,
+            'form' => 'capsule', 'unit_of_measure' => 'capsule',
+            'packing' => ['top' => 'pack', 'top_holds' => 30, 'base' => 'capsule'],
+            'category' => 'Vitamins and Supplements',
+            'note' => 'Of 30 capsules.',
+        ],
+        [
+            'name' => 'Vintro Strong', 'generic_name' => null, 'strength' => null,
+            'form' => 'capsule', 'unit_of_measure' => 'pack',
+            'category' => 'Vitamins and Supplements',
+            'note' => 'Of 3, but the invoice does not say of what, so it is sold whole rather than guessed.',
+        ],
+        [
+            'name' => 'Folic Acid', 'generic_name' => 'Folic Acid', 'strength' => '5mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tin',
+            'category' => 'Vitamins and Supplements',
+            'note' => 'Vitafolic, of 30, billed in a tin. A tin is sold whole.',
+        ],
+        [
+            'name' => 'Vitacal', 'generic_name' => 'Calcium', 'strength' => null,
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 30, 'base' => 'tablet'],
+            'category' => 'Vitamins and Supplements',
+            'note' => 'Of 30 tablets.',
+        ],
+        [
+            'name' => 'Calci-Denk', 'generic_name' => 'Calcium', 'strength' => null,
+            'form' => 'effervescent tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 20, 'base' => 'tablet'],
+            'category' => 'Vitamins and Supplements',
+            'note' => 'Effervescent, of 20.',
+        ],
+        [
+            'name' => 'Vitamin D3 Drops', 'generic_name' => 'Cholecalciferol', 'strength' => '400 IU',
+            'form' => 'drops', 'unit_of_measure' => 'bottle',
+            'category' => 'Vitamins and Supplements',
+            'note' => 'The invoice prints "Vitamin K (Vitamin D3) 400 IU"; the strength is the vitamin D3 one.',
+        ],
+
+        // --- Hormonal Medications --------------------------------------------
+        [
+            'name' => 'Yasmin', 'generic_name' => 'Drospirenone/Ethinylestradiol', 'strength' => null,
+            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'category' => 'Hormonal Medications',
+            'note' => 'Billed by the dozen (12 packs); the sellable unit is one pack.',
+        ],
+        [
+            'name' => 'Hanna', 'generic_name' => 'Desogestrel', 'strength' => '75mcg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'box', 'top_holds' => 28, 'base' => 'tablet'],
+            'category' => 'Hormonal Medications',
+            'note' => 'Of 28 tablets. The invoice prints "75g"; desogestrel is dosed in micrograms, so it is recorded as 75mcg.',
+        ],
+
+        // --- Anthelmintics ---------------------------------------------------
+        [
+            'name' => 'Mebendazole Suspension', 'generic_name' => 'Mebendazole', 'strength' => '100mg/5ml',
+            'form' => 'oral suspension', 'unit_of_measure' => 'bottle',
+            'category' => 'Anthelmintics',
+            'note' => '30ml bottle.',
+        ],
+
+        // --- Other -----------------------------------------------------------
+        [
+            'name' => 'Aderm', 'generic_name' => null, 'strength' => '20mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 4, 'base' => 'tablet'],
+            'category' => 'Other',
+            'note' => 'Of 4. The invoice gives no active ingredient.',
+        ],
+        [
+            'name' => 'Biomicotina', 'generic_name' => null, 'strength' => '2.5mg',
+            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'category' => 'Other',
+            'note' => 'Billed by the pack; no count is printed.',
+        ],
+        [
+            'name' => 'Procortinone', 'generic_name' => 'Prednisolone', 'strength' => '5mg',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 30, 'base' => 'tablet'],
+            'category' => 'Other',
+            'note' => 'Of 30 tablets.',
+        ],
+    ];
+
     /** Retail products from the invoices. SKUs follow the existing CAT-NAME-SIZE shape. */
     private const PRODUCTS = [
         [
@@ -422,6 +894,105 @@ class MayamedCatalogueSeeder extends Seeder
         ],
     ];
 
+    /** Devices, dressings and IV fluids from the September/October invoices. */
+    private const LATE_PRODUCTS = [
+        [
+            'name' => 'Flamingo Pediatric Arm Sling Nursery, M', 'sku' => 'MS-SLG-NUR',
+            'category' => 'Medical Supplies',
+            'description' => 'Paediatric arm sling, nursery size M. Mayamed invoice CR-00016546.',
+        ],
+        [
+            'name' => 'Flamingo Arm Pouch, M', 'sku' => 'MS-ARM-M',
+            'category' => 'Medical Supplies',
+            'description' => 'Arm pouch, size M. Mayamed invoice CR-00016546.',
+        ],
+        [
+            'name' => 'Flamingo Arm Pouch, L', 'sku' => 'MS-ARM-L',
+            'category' => 'Medical Supplies',
+            'description' => 'Arm pouch, size L. Mayamed invoice CR-00016546.',
+        ],
+        [
+            'name' => 'Lyte Mix Lemon of 12', 'sku' => 'MS-LYT-LEM',
+            'category' => 'Medical Supplies',
+            'description' => 'Rehydration sachets, lemon, 12 per box. Mayamed invoice CR-00016546.',
+        ],
+        [
+            'name' => 'Lyte Mix Fruit Cocktail of 12', 'sku' => 'MS-LYT-FRT',
+            'category' => 'Medical Supplies',
+            'description' => 'Rehydration sachets, fruit cocktail, 12 per box. Mayamed invoice CR-00016546.',
+        ],
+        [
+            'name' => 'Precisa Blood Glucose Meter', 'sku' => 'MS-GLU-MTR',
+            'category' => 'Medical Supplies',
+            'description' => 'Blood glucose meter kit. Mayamed invoice CA-00009742.',
+        ],
+        [
+            'name' => 'Boso Thermometer', 'sku' => 'MS-THM-BOS',
+            'category' => 'Medical Supplies',
+            'description' => 'Clinical thermometer. Mayamed invoice CA-00009742.',
+        ],
+        [
+            'name' => 'BP Apparatus with Charger (Rolex)', 'sku' => 'MS-BP-ROL',
+            'category' => 'Medical Supplies',
+            'description' => 'Blood pressure apparatus with charger. Mayamed invoice CR-00016560.',
+        ],
+        [
+            'name' => 'Multivitamin Syrup 200ml', 'sku' => 'VS-MTV-200',
+            'category' => 'Vitamins and Supplements',
+            'description' => 'Multivitamin syrup, 200ml. Two batches arrived on CRSI-ST1-01-0005995; this is one product.',
+        ],
+        [
+            'name' => 'Enderm CM Cream', 'sku' => 'HY-END-CM',
+            'category' => 'Hygiene Products',
+            'description' => 'Enderm CM cream. Mayamed invoice CR-00016560.',
+        ],
+        [
+            'name' => 'Precisa Blood Glucose Testing Strip of 50', 'sku' => 'MS-GLU-STR',
+            'category' => 'Medical Supplies',
+            'description' => 'Blood glucose test strips, 50 per pack. Mayamed invoice CR-00016664.',
+        ],
+        [
+            'name' => 'Sodium Chloride 0.9% (NS)', 'sku' => 'MS-IV-NS',
+            'category' => 'Medical Supplies',
+            'description' => 'Normal saline 0.9%, IV bag. Mayamed invoice CR-00016961.',
+        ],
+        [
+            'name' => 'Dextrose 40% 20ml of 50', 'sku' => 'MS-IV-D40',
+            'category' => 'Medical Supplies',
+            'description' => 'Dextrose 40%, 20ml ampoules, 50 per box. Mayamed invoice CR-00016961.',
+        ],
+        [
+            'name' => 'Zinc Oxide Plaster 2.5cm x 5 of 12', 'sku' => 'MS-PLS-Z25',
+            'category' => 'Medical Supplies',
+            'description' => 'Zinc oxide plaster 2.5cm x 5, 12 per box. Mayamed invoice CRSI-ST1-01-0005996.',
+        ],
+        [
+            'name' => 'Zinc Oxide Plaster 7.5cm x 5m of 6', 'sku' => 'MS-PLS-Z75',
+            'category' => 'Medical Supplies',
+            'description' => 'Zinc oxide plaster 7.5cm x 5m, 6 per pack. Mayamed invoice CRSI-ST1-01-0005996.',
+        ],
+        [
+            'name' => 'Elastic Bandage 7.5cm x 5m', 'sku' => 'MS-BND-E75',
+            'category' => 'Medical Supplies',
+            'description' => 'Elastic bandage 7.5cm x 5m, per roll. Mayamed invoice CRSI-ST1-01-0005996.',
+        ],
+        [
+            'name' => 'Elastic Bandage 12.5cm x 5m', 'sku' => 'MS-BND-E125',
+            'category' => 'Medical Supplies',
+            'description' => 'Elastic bandage 12.5cm x 5m, per roll. Mayamed invoice CRSI-ST1-01-0005996.',
+        ],
+        [
+            'name' => 'Gauze Bandage 12.5cm x 5m', 'sku' => 'MS-BND-G125',
+            'category' => 'Medical Supplies',
+            'description' => 'Gauze bandage 12.5cm x 5m. Mayamed invoice CRSI-ST1-01-0005996.',
+        ],
+        [
+            'name' => 'On-Call Extra Meter', 'sku' => 'MS-MTR-ONC',
+            'category' => 'Medical Supplies',
+            'description' => 'On-Call Extra blood glucose meter. Mayamed invoice CR-00016664.',
+        ],
+    ];
+
     /**
      * Invoiced items deliberately matched to a row that already exists rather
      * than duplicated. Recorded here so the decision is visible instead of
@@ -433,6 +1004,12 @@ class MayamedCatalogueSeeder extends Seeder
         'Cipro-Vir 500mg of 20' => 'same brand and strength as the of-14 row; see that row\'s note',
         'Azithromycin 500mg of 3' => 'already in the catalogue as Azithromycin 500 mg, tablet',
         'Azithromycin 250mg of 6' => 'already in the catalogue as Azithromycin 250mg',
+        'Zithromax 500mg of 3 (CR-00016664)' => 'the same strength as Azithromycin 500 mg; the brand becomes a batch at purchase time',
+        'Albendazole Susp. (CR-00016664)' => 'the same row as Albendazole Suspension 20ml',
+        'Valcodin 5mg/160mg 2x14 (CR-00016560)' => 'already in the catalogue as Valcodin',
+        'Acivlovil / Acvclovir (400mg and cream)' => 'one Aciclovir row each, however the invoice spells it',
+        'Multivitamin Syrup 200ml (two lines)' => 'one product row; the two lines are two batches',
+        'Koflyn and paediatric Diphenhydramine' => 'two brands of the same syrup, kept as two rows because they are separate stock',
     ];
 
     /** Placeholder reorder levels, in whole packs. */
@@ -457,7 +1034,7 @@ class MayamedCatalogueSeeder extends Seeder
         $created = 0;
         $updated = 0;
 
-        foreach (self::DRUGS as $row) {
+        foreach (array_merge(self::DRUGS, self::LATE_DRUGS) as $row) {
             $categoryId = $this->categoryId($drugCategories, $row['category']);
 
             // A bare where('strength', null) compiles to "strength = NULL",
@@ -512,7 +1089,7 @@ class MayamedCatalogueSeeder extends Seeder
         $productsCreated = 0;
         $productsUpdated = 0;
 
-        foreach (self::PRODUCTS as $row) {
+        foreach (array_merge(self::PRODUCTS, self::LATE_PRODUCTS) as $row) {
             $existing = Product::where('sku', $row['sku'])->first();
 
             Product::updateOrCreate(

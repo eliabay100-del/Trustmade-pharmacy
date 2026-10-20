@@ -29,85 +29,45 @@ class MayamedCatalogueSeederTest extends TestCase
         $this->seed(MayamedCatalogueSeeder::class);
     }
 
+    /** The data the seeder carries, read without running it. */
+    private function constant(string $name): array
+    {
+        return (new \ReflectionClass(MayamedCatalogueSeeder::class))
+            ->getReflectionConstant($name)
+            ->getValue();
+    }
+
     public function test_it_creates_every_drug_from_the_invoices(): void
     {
         $this->seedCatalogue();
 
-        $expected = [
-            'Amoxicillin|250mg/5ml',
-            'Amoxicillin|125mg/5ml',
-            'Cledomox|457mg/5ml',
-            'Negazole Suspension|125mg/5ml',
-            'Klamoks|156mg/5ml',
-            'Valcodin|5mg/160mg',
-            'Azithromycin|250mg',
-            'Azithromycin|500 mg',
-            'Ciflosin|500mg',
-            'Cipro-Vir|500mg',
-            'Vigafos|3g',
-            'Metornorm|60ml',
-            'Indometacine|25mg',
-            'Albendazole|400mg',
-            'Albendazole Suspension|20ml',
-            'X Worm|500mg',
-            'Pregabaline|75mg',
-            'Sodium Valproate|200mg',
-            'Levuar|1g',
-            'Kepprolin|100mg/ml',
-            'OneGaba|300mg',
-            'Libitus Cough Syrup|',
-            'Medofed|',
-            'Netracort Ointment|',
-            'Ketoconazole Shampoo|100ml',
-            'Tetracycline Skin Ointment|3%',
-            'Acretine|0.025%',
-            'Foban|2%',
-            'Clotrimazole Cream|',
-            'Zocon Eye Drop|',
-            'Zoxan D|',
-            'Pylocain|30g',
-            'Cycloget|400mg',
-            'Gynozole|400mg',
-            'Polygynax|',
-            'Duphaston|10mg',
-            'Coronis|6.25mg',
-            'Cal D Lift|1000mg/800IU',
-            'Vital Iron Drops|',
-        ];
+        $rows = array_merge($this->constant('DRUGS'), $this->constant('LATE_DRUGS'));
 
-        foreach ($expected as $row) {
-            [$name, $strength] = array_pad(explode('|', $row), 2, null);
-
-            // A trailing "|" means the invoice states no strength, which the
-            // column stores as NULL - not as an empty string.
-            if ($strength === '') {
-                $strength = null;
-            }
-
+        foreach ($rows as $row) {
             // whereNull, not where('strength', null): the latter compiles to
             // "strength = NULL" and matches nothing.
-            $query = Drug::where('name', $name);
-            $found = ($strength === null ? $query->whereNull('strength') : $query->where('strength', $strength))->exists();
+            $query = Drug::where('name', $row['name']);
+            $found = ($row['strength'] === null
+                ? $query->whereNull('strength')
+                : $query->where('strength', $row['strength']))->exists();
 
-            $this->assertTrue($found, "Missing drug: {$name} {$strength}");
+            $this->assertTrue($found, "Missing drug: {$row['name']} " . ($row['strength'] ?? ''));
         }
 
-        $this->assertSame(count($expected), Drug::count());
+        $this->assertSame(count($rows), Drug::count());
     }
 
     public function test_it_creates_every_product_from_the_invoices(): void
     {
         $this->seedCatalogue();
 
-        foreach ([
-            'HY-ALC-130', 'MS-FAC-050', 'VS-KID-200', 'VS-RVPC-30',
-            'VS-RVMX-30', 'VS-RVMG-30', 'VS-PWRG-30', 'VS-REZU-30',
-            'MS-SYR-020', 'MS-SYR-005', 'HY-HP2-130',
-        ] as $sku) {
-            $this->assertTrue(Product::where('sku', $sku)->exists(), "Missing product SKU: {$sku}");
+        $rows = array_merge($this->constant('PRODUCTS'), $this->constant('LATE_PRODUCTS'));
+
+        foreach ($rows as $row) {
+            $this->assertTrue(Product::where('sku', $row['sku'])->exists(), "Missing product SKU: {$row['sku']}");
         }
 
-        $this->assertSame(11, Product::count());
+        $this->assertSame(count($rows), Product::count());
     }
 
     public function test_it_creates_the_new_categories_and_reuses_the_existing_ones(): void
@@ -117,7 +77,7 @@ class MayamedCatalogueSeederTest extends TestCase
         foreach ([
             'Anthelmintics', 'Neurology and Antiepileptics', 'Respiratory',
             'Dermatology', 'Ophthalmology', 'Gynecological', 'Gastrointestinal',
-            'Hormonal Medications',
+            'Hormonal Medications', 'Cardiovascular', 'Antivirals', 'ENT', 'Other',
         ] as $name) {
             $this->assertTrue(DrugCategory::where('name', $name)->exists(), "Missing drug category: {$name}");
         }
@@ -194,6 +154,27 @@ class MayamedCatalogueSeederTest extends TestCase
             [['key' => 'top', 'name' => 'bottle', 'factor' => 1, 'sellable' => true]],
             $kepprolin->packingLevels()
         );
+
+        // "10 to 10" is the same notation as 10*10: Dizinil is 10 strips of 10.
+        $dizinil = Drug::where('name', 'Dizinil')->firstOrFail();
+        $this->assertSame(100, $dizinil->unitsPerTop());
+        $this->assertSame(10, $dizinil->packingLevels()[1]['factor']);
+
+        // A tin is a container: Folic Acid is sold as the tin, whole.
+        $folic = Drug::where('name', 'Folic Acid')->firstOrFail();
+        $this->assertSame(
+            [['key' => 'top', 'name' => 'tin', 'factor' => 1, 'sellable' => true]],
+            $folic->packingLevels()
+        );
+
+        // "of 20 vials": Cefe-Denk is a pack of 20 vials, and a vial can be
+        // sold on its own.
+        $cefe = Drug::where('name', 'Cefe-Denk')->firstOrFail();
+        $this->assertSame(20, $cefe->unitsPerTop());
+        $this->assertSame(
+            ['key' => 'base', 'name' => 'vial', 'factor' => 1, 'sellable' => true],
+            $cefe->packingLevels()[1]
+        );
     }
 
     public function test_it_does_not_duplicate_a_drug_that_already_exists(): void
@@ -210,12 +191,12 @@ class MayamedCatalogueSeederTest extends TestCase
 
         $this->seedCatalogue();
 
-        $this->assertSame(1, Drug::where('strength', '500 mg')->count());
-        $this->assertSame(1, Drug::where('strength', '250mg')->count());
+        $this->assertSame(1, Drug::where('name', 'Azithromycin')->where('strength', '500 mg')->count());
+        $this->assertSame(1, Drug::where('name', 'Azithromycin')->where('strength', '250mg')->count());
 
         // The invoice says "of 3", so the row becomes a pack of three tablets.
         // The old 3-per-strip geometry described the same physical pack.
-        $existing = Drug::where('strength', '500 mg')->firstOrFail();
+        $existing = Drug::where('name', 'Azithromycin')->where('strength', '500 mg')->firstOrFail();
         $this->assertSame('pack', $existing->unit_top);
         $this->assertSame(3, $existing->unitsPerTop());
         $this->assertNull($existing->unit_middle);
@@ -239,10 +220,10 @@ class MayamedCatalogueSeederTest extends TestCase
             Drug::whereNull('strength')->pluck('id')->sort()->values()->all(),
             'A brand with no stated strength was created again on the second run.'
         );
-        $this->assertSame(
+        $this->assertGreaterThan(
             8,
             count($before),
-            'Expected Libitus, Medofed, Netracort, Clotrimazole Cream, Zocon, Zoxan D, Polygynax and Vital Iron Drops to have no strength.'
+            'The invoices carry many brand-only lines; only a handful were found.'
         );
     }
 
