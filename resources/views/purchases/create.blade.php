@@ -82,14 +82,16 @@
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                         <input type="number" min="1" name="items[0][quantity_received]" placeholder="Quantity" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
-                        <select name="items[0][quantity_unit]" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm"><option value="tablet">Base unit</option><option value="strip">Strip</option><option value="pack">Pack</option></select>
+                        <select name="items[0][quantity_unit]" class="purchase-unit border border-gray-200 rounded-lg px-3 py-2.5 text-sm"><option value="">Unit</option></select>
                         <input type="number" min="0" step="0.01" name="items[0][cost_per_unit]" placeholder="Cost / unit" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
                         <input type="number" min="0" step="0.01" name="items[0][selling_price_per_unit]" placeholder="Selling / unit" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
                         <label class="text-xs font-medium text-[#64748b]">Expiry date <span class="text-red-500">*</span><input type="date" name="items[0][expiry_date]" class="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required></label>
                     </div>
+                    {{-- The invoice's own wording: "2 boxes", not "48 tablets". --}}
+                    <p class="unit-preview text-xs font-medium text-[var(--brand-primary-dark)]"></p>
                 </div>
             </div>
-            <p class="text-xs text-[#64748b] mt-3">Drug quantities support base units, strips, and packs. Product quantities are individual units. An expiry date is required on every line — for items that never expire, use a far-future date such as 31/12/2099 so it never appears in the alerts.</p>
+            <p class="text-xs text-[#64748b] mt-3">Pick the unit the invoice uses — pack, box, bottle, strip or tablet — and enter the quantity and price in that unit. Stock is stored in base units. Product quantities are individual units. An expiry date is required on every line — for items that never expire, use a far-future date such as 31/12/2099 so it never appears in the alerts.</p>
         </div>
 
         <div class="flex gap-3"><button class="bg-[var(--brand-primary)] text-white font-medium text-sm py-2.5 px-5 rounded-lg">Save Purchase</button><a href="{{ route('purchases.index') }}" class="text-[#64748b] py-2.5 px-4">Cancel</a></div>
@@ -140,10 +142,63 @@ document.addEventListener('alpine:init', () => {
 (() => {
     const lines = document.getElementById('purchase-lines');
     let index = 1;
+
+    // The rungs each drug has, biggest first, keyed by drug id.
+    const drugLevels = @json($drugLevels);
+
+    const plural = (word) => /(s|x|z|ch|sh)$/i.test(word) ? word + 'es' : word + 's';
+
+    const optionsHtml = (levels) => levels.map((level) => {
+        const name = level.name.charAt(0).toUpperCase() + level.name.slice(1);
+        const holds = level.factor > 1 ? ' (' + level.factor + ')' : '';
+        return '<option value="' + level.key + '">' + name + holds + '</option>';
+    }).join('');
+
     const bind = (line) => {
         const type = line.querySelector('.item-type');
         const drug = line.querySelector('.drug-choice');
         const product = line.querySelector('.product-choice');
+        const unit = line.querySelector('.purchase-unit');
+        const qty = line.querySelector('[name*="[quantity_received]"]');
+        const cost = line.querySelector('[name*="[cost_per_unit]"]');
+        const sell = line.querySelector('[name*="[selling_price_per_unit]"]');
+        const preview = line.querySelector('.unit-preview');
+
+        const levels = () => type.value === 'product'
+            ? [{ key: 'base', name: 'piece', factor: 1 }]
+            : (drugLevels[drug.value] || []);
+
+        const refreshLabels = () => {
+            const level = levels().find((entry) => entry.key === unit.value);
+            const name = level ? level.name : 'unit';
+
+            cost.placeholder = 'Cost / ' + name;
+            sell.placeholder = 'Selling / ' + name;
+
+            const count = parseInt(qty.value || '1', 10) || 1;
+            preview.textContent = level
+                ? count + ' ' + (count === 1 ? name : plural(name))
+                : '';
+        };
+
+        const syncUnits = () => {
+            const current = unit.value;
+            const list = levels();
+
+            unit.innerHTML = list.length ? optionsHtml(list) : '<option value="">Unit</option>';
+
+            // Buying starts at the biggest unit - that is how the invoice is
+            // written ("2 boxes") - unless the cashier already chose a rung
+            // this item also has.
+            if (current && list.some((entry) => entry.key === current)) {
+                unit.value = current;
+            } else if (list.length) {
+                unit.value = list[0].key;
+            }
+
+            refreshLabels();
+        };
+
         const sync = () => {
             const isProduct = type.value === 'product';
             drug.classList.toggle('hidden', isProduct);
@@ -152,8 +207,14 @@ document.addEventListener('alpine:init', () => {
             product.required = isProduct;
             drug.name = isProduct ? '' : `items[${line.dataset.index}][item_id]`;
             product.name = isProduct ? `items[${line.dataset.index}][item_id]` : '';
+            syncUnits();
         };
+
         type.addEventListener('change', sync);
+        drug.addEventListener('change', syncUnits);
+        unit.addEventListener('change', refreshLabels);
+        qty.addEventListener('input', refreshLabels);
+
         sync();
     };
     bind(lines.firstElementChild);
@@ -163,6 +224,7 @@ document.addEventListener('alpine:init', () => {
         line.querySelectorAll('[name]').forEach(el => el.name = el.name.replace(/items\[0\]/g, `items[${index}]`));
         line.querySelectorAll('input').forEach(el => el.value = '');
         line.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
+        line.querySelector('.unit-preview').textContent = '';
         line.querySelector('.remove-purchase-line').classList.remove('hidden');
         lines.appendChild(line);
         bind(line);

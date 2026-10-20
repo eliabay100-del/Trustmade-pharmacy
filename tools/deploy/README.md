@@ -55,6 +55,9 @@ Builds the ZIP that gets uploaded.
 
 # Force a maintenance page in even if nothing appears to need one
 .\build-update.ps1 -Maintenance
+
+# Run a one-time data import (a seeder) on live from the maintenance page
+.\build-update.ps1 -Seed MayamedCatalogueSeeder
 ```
 
 What it does, in order:

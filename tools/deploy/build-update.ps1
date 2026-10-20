@@ -66,7 +66,12 @@ param(
     [string] $Stage,
 
     # Force a maintenance script into the ZIP even if nothing seems to need one.
-    [switch] $Maintenance
+    [switch] $Maintenance,
+
+    # Run this seeder once on the live database from the maintenance page.
+    # Used for one-time data imports (a catalogue from paper invoices) that
+    # must not be a migration: migrations run in every test database too.
+    [string] $Seed
 )
 
 $ErrorActionPreference = 'Stop'
@@ -292,7 +297,9 @@ foreach ($file in ($deploy | Sort-Object)) {
 # a command.
 $maintenanceFiles = @()
 
-if ($Maintenance -or ($deploy | Where-Object { $_ -match '^database/migrations/' })) {
+$needsMaintenance = $Maintenance -or $Seed -or ($deploy | Where-Object { $_ -match '^database/migrations/' })
+
+if ($needsMaintenance) {
     Write-Host ''
     Write-Host '=== 3. adding the one-time maintenance page ==='
 
@@ -301,7 +308,8 @@ if ($Maintenance -or ($deploy | Where-Object { $_ -match '^database/migrations/'
     $body = [System.IO.File]::ReadAllText($template)
 
     $body = $body.Replace('__TOKEN__', $token)
-    $body = $body.Replace('__RUN_MIGRATIONS__', 'true')
+    $body = $body.Replace('__RUN_MIGRATIONS__', $(if ($deploy | Where-Object { $_ -match '^database/migrations/' }) { 'true' } else { 'false' }))
+    $body = $body.Replace('__SEED_CLASS__', $Seed)
 
     $stagedMaintenance = Join-Path $Stage 'public\_maintenance.php'
     New-Item -ItemType Directory -Path (Split-Path $stagedMaintenance) -Force | Out-Null
@@ -322,8 +330,13 @@ if ($Maintenance -or ($deploy | Where-Object { $_ -match '^database/migrations/'
     Write-Host ''
     Write-Host "    https://trustmed.pharmacy.et/_maintenance.php?token=$token" -ForegroundColor Cyan
     Write-Host ''
-    Write-Host '  It runs the new migrations, clears the caches, checks the'
-    Write-Host '  installation, and then deletes itself.'
+    if ($Seed) {
+        Write-Host "  It runs the new migrations, seeds $Seed once, clears the" -ForegroundColor White
+        Write-Host '  caches, checks the installation, and then deletes itself.'
+    } else {
+        Write-Host '  It runs the new migrations, clears the caches, checks the'
+        Write-Host '  installation, and then deletes itself.'
+    }
 } else {
     Write-Host ''
     Write-Host '=== 3. no maintenance page needed ==='

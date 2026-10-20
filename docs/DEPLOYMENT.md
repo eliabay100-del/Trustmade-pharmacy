@@ -139,20 +139,27 @@ php artisan db:seed --class=Database\Seeders\MayamedCatalogueSeeder --force   # 
   needs: the Main Branch, the chart of accounts, the default expense categories,
   branding defaults and one administrator. It does **not** insert the demo
   drugs/products.
-- `MayamedCatalogueSeeder` adds the pharmacy's actual catalogue — 15 drugs and 8
-  retail products read off the Mayamed Trading PLC invoices, plus the five drug
+- `MayamedCatalogueSeeder` adds the pharmacy's actual catalogue — 39 drugs and
+  11 retail products read off the Mayamed Trading PLC invoices, plus the drug
   categories they need (Anthelmintics, Neurology and Antiepileptics, Respiratory,
-  Dermatology, Ophthalmology) and a "Vitamins and Supplements" product category.
-  It is idempotent, matches on natural keys, and **will not duplicate or
-  overwrite** rows that already exist. Run it after `ProductionSeeder` and after
-  any manual catalogue corrections you have already made; it only touches the
-  rows it owns.
+  Dermatology, Ophthalmology, Gynecological, Gastrointestinal, Hormonal
+  Medications) and a "Vitamins and Supplements" product category.
+  It is idempotent and matches on natural keys, so a second run adds nothing.
 
-  Two things in it are deliberate and worth reviewing after go-live:
-  **minimum stock levels are placeholders** (the invoices carry no reorder
-  level, so without them the low-stock alerts would fire on everything), and
-  **drugs are stocked as whole sealed packs** — you cannot yet sell a single
-  tablet out of a strip. Both are per-row and changeable.
+  The packing on each drug is read from the invoice: `2*14` becomes a pack of
+  2 strips of 14 tablets, `of 30` becomes a pack of 30 capsules, and a bottle,
+  tube or vial stays one sellable unit. Where the paper does not say what is
+  inside, the drug is sold whole rather than guessed. Two things are deliberate
+  and worth reviewing after go-live: **minimum stock levels are placeholders**
+  (the invoices carry no reorder level, so without them the low-stock alerts
+  would fire on everything), and where one drug arrived in two pack sizes the
+  row carries one of them and its note says so.
+
+  It can also be run on an existing install from the deploy page:
+  `.\build-update.ps1 -Seed MayamedCatalogueSeeder` builds an update whose
+  maintenance page runs `db:seed --class=MayamedCatalogueSeeder --force` once.
+  That is how the catalogue was added to the live site without a migration -
+  migrations would also run in every test database.
 
 - If `ADMIN_PASSWORD` is blank, the seeder generates a strong password and
   prints it once. Copy it, then sign in with the administrator **username**

@@ -91,10 +91,13 @@ class CatalogSearchTest extends TestCase
         // key and label drive the <option>; the rest drive units and price.
         $this->assertSame('drug:' . $drug->id, $row['key']);
         $this->assertSame('Paracetamol (500mg)', $row['label']);
-        $this->assertSame('capsule', $row['base']);
-        $this->assertSame(10, $row['strip']);
+        // Biggest first, each with how many base units it holds:
         // units_per_strip 10 x strips_per_pack 20 = a 200-capsule pack.
-        $this->assertSame(200, $row['pack']);
+        $this->assertSame([
+            ['key' => 'top', 'name' => 'pack', 'factor' => 200],
+            ['key' => 'middle', 'name' => 'strip', 'factor' => 10],
+            ['key' => 'base', 'name' => 'capsule', 'factor' => 1],
+        ], $row['levels']);
         $this->assertSame(15.5, $row['price']);
         $this->assertSame('#1 - 40 left', $row['marker']);
     }
@@ -115,9 +118,10 @@ class CatalogSearchTest extends TestCase
 
         $this->assertStringStartsWith('product:', $row['key']);
         $this->assertSame('Surgical Face Mask', $row['label']);
-        // Whole pieces: no strip/pack geometry.
-        $this->assertSame(1, $row['strip']);
-        $this->assertSame(1, $row['pack']);
+        // Whole pieces: one rung, no strip/pack geometry.
+        $this->assertSame([
+            ['key' => 'base', 'name' => 'piece', 'factor' => 1],
+        ], $row['levels']);
     }
 
     public function test_a_drug_id_and_a_product_id_may_be_the_same_number(): void

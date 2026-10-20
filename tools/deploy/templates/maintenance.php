@@ -18,10 +18,12 @@
  *      could not (usually a file permission problem).
  *
  * __RUN_MIGRATIONS__ is true when the update carried migrations.
+ * __SEED_CLASS__ names one seeder to run once, or is empty.
  */
 
 const MAINTENANCE_TOKEN = '__TOKEN__';
 const RUN_MIGRATIONS = __RUN_MIGRATIONS__;
+const SEED_CLASS = '__SEED_CLASS__';
 
 header('Content-Type: text/plain; charset=utf-8');
 
@@ -75,6 +77,16 @@ if (RUN_MIGRATIONS) {
     $run('migrate --force');
 } else {
     echo "No migrations in this update.\n\n";
+}
+
+// A one-time data import, such as the catalogue read off paper invoices.
+// The class name is baked in at build time and never taken from the query
+// string, so this page still cannot be told to run anything else. The seeder
+// itself is idempotent; running it twice changes nothing.
+if (SEED_CLASS !== '') {
+    $run('db:seed --class=' . SEED_CLASS . ' --force');
+} else {
+    echo "No one-time import in this update.\n\n";
 }
 
 // Never `optimize`, only `optimize:clear`: the application is deliberately

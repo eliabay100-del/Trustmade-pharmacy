@@ -85,9 +85,9 @@
                             class="unit-select w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[42px]"
                             required
                         >
-                            <option value="tablet">Base</option>
-                            <option value="strip">Strip</option>
-                            <option value="pack">Pack</option>
+                            {{-- Filled when an item is picked, from that item's
+                                 own sellable rungs. Never a fixed list. --}}
+                            <option value="">Unit</option>
                         </select>
                     </div>
 
@@ -133,7 +133,8 @@
             </div>
 
             <p class="text-xs text-[#64748b] mt-3">
-                Qty and price are for the unit you pick (pack/strip/base).
+                Qty and price are for the unit you pick — pack, strip or tablet,
+                whichever this drug allows.
                 Stock is deducted in base units.
             </p>
 
@@ -606,9 +607,7 @@
 
     function rememberItem(item) {
         packing[item.key] = {
-            base: item.base,
-            strip: item.strip,
-            pack: item.pack,
+            levels: item.levels || [],
             price: item.price
         };
     }
@@ -683,7 +682,12 @@
             if (item.price !== null && item.price !== undefined) {
                 const price = document.createElement('span');
                 price.className = 'float-right text-xs text-[#64748b]';
-                price.textContent = 'ETB ' + Number(item.price).toFixed(2);
+                // The locked price is per base unit, so say which one. A box
+                // of 100 tablets at 6.00 a tablet must not read as 6.00 a box.
+                const smallest = (item.levels && item.levels.length)
+                    ? item.levels[item.levels.length - 1].name
+                    : 'unit';
+                price.textContent = 'ETB ' + Number(item.price).toFixed(2) + ' / ' + smallest;
                 result.appendChild(price);
             }
 
@@ -775,19 +779,25 @@
     let lineIndex = 1;
 
 
-    function unitOptionsHtml(drugId) {
+    // The units this item may be sold as, biggest first, each showing how many
+    // base units it holds. Built from the item's own record, so a drug that is
+    // sold whole offers one option and a pack of strips offers three.
+    function unitOptionsHtml(itemKey) {
 
-        const p =
-            packing[drugId] || {
-                base: 'tablet',
-                strip: 1,
-                pack: 1
-            };
+        const p = packing[itemKey];
 
+        if (!p || !p.levels || !p.levels.length) {
+            return '<option value="">Unit</option>';
+        }
 
-        return `<option value="tablet">${p.base} (base)</option>`
-            + `<option value="strip">Strip (${p.strip})</option>`
-            + `<option value="pack">Pack (${p.pack})</option>`;
+        return p.levels.map(function (level) {
+
+            const name = level.name.charAt(0).toUpperCase() + level.name.slice(1);
+            const holds = level.factor > 1 ? ' (' + level.factor + ')' : '';
+
+            return '<option value="' + level.key + '">' + name + holds + '</option>';
+
+        }).join('');
 
     }
 
@@ -812,7 +822,7 @@
 
 
         const current =
-            unitSelect.value || 'tablet';
+            unitSelect.value;
 
 
         unitSelect.innerHTML =
@@ -821,16 +831,30 @@
             );
 
 
-        if (
-            [...unitSelect.options].some(
+        const values =
+            [...unitSelect.options].map(
                 function (option) {
-                    return option.value === current;
+                    return option.value;
                 }
-            )
+            );
+
+
+        // Keep the cashier's choice when the newly picked item has the same
+        // rung. Otherwise start at the smallest unit: the safe default for a
+        // counter sale, and what the old screen did with "base".
+        if (
+            current && values.includes(current)
         ) {
 
-            unitSelect.value =
-                current;
+            unitSelect.value = current;
+
+        } else if (values.includes('base')) {
+
+            unitSelect.value = 'base';
+
+        } else if (values.length) {
+
+            unitSelect.selectedIndex = 0;
 
         }
 
@@ -864,8 +888,11 @@
         }
 
         const unitSelect = row.querySelector('.unit-select');
-        const unit = unitSelect ? unitSelect.value : 'tablet';
-        const factor = unit === 'strip' ? data.strip : unit === 'pack' ? data.pack : 1;
+        const unit = unitSelect ? unitSelect.value : 'base';
+        const level = (data.levels || []).find(function (entry) {
+            return entry.key === unit;
+        });
+        const factor = level ? level.factor : 1;
 
         priceInput.value = (parseFloat(data.price) * factor).toFixed(2);
 
@@ -913,16 +940,8 @@
                         required
                     >
 
-                        <option value="tablet">
-                            Base unit
-                        </option>
-
-                        <option value="strip">
-                            Strip
-                        </option>
-
-                        <option value="pack">
-                            Pack
+                        <option value="">
+                            Unit
                         </option>
 
                     </select>
@@ -1009,6 +1028,22 @@
             ) {
 
                 syncLineUnits(
+                    e.target.closest('.cart-line')
+                );
+
+            }
+
+
+            // Changing the unit changes what one of them costs, so the locked
+            // price box has to follow. It used to only update on item change,
+            // which showed the base price for a strip.
+            if (
+                e.target.matches(
+                    '.unit-select'
+                )
+            ) {
+
+                syncPrice(
                     e.target.closest('.cart-line')
                 );
 

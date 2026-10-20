@@ -84,7 +84,10 @@ class DispenseController extends Controller
             'items' => 'required|array|min:1',
             'items.*.drug_id' => 'required|string',
             'items.*.quantity' => 'required|integer|min:1',
-            'items.*.unit' => 'required|in:tablet,strip,pack',
+            // The unit is checked per item below, against that drug's own
+            // ticked rungs. A fixed list here was the old tablet/strip/pack
+            // assumption this whole change exists to remove.
+            'items.*.unit' => 'required|string|max:20',
             'items.*.selling_price' => 'nullable|numeric|min:0',
             'items.*.discount' => 'nullable|numeric|min:0',
             'customer_mode' => 'required|in:existing,new,anonymous',
@@ -138,6 +141,17 @@ class DispenseController extends Controller
                 foreach ($request->items as $item) {
                     [$itemType, $itemId] = explode(':', $item['drug_id'], 2);
                     $itemModel = $itemType === 'product' ? Product::findOrFail($itemId) : Drug::findOrFail($itemId);
+
+                    // A drug may only leave the shelf as a unit that is ticked
+                    // on its own record. The browser no longer offers the rest,
+                    // but a stale tab or a hand-made request could still send
+                    // one, and "we sold a strip of a bottle" must not post.
+                    if ($itemType === 'drug' && ! $itemModel->sellsIn($item['unit'])) {
+                        throw new \Exception(
+                            $itemModel->name . ' is not sold by the ' . $item['unit'] . '.'
+                        );
+                    }
+
                     $qtyBase = $itemModel->toBaseQuantity((int) $item['quantity'], $item['unit']);
 
                     // Discounts are an Owner/Admin-only lever. A posted value
@@ -183,8 +197,13 @@ class DispenseController extends Controller
                     );
 
                     if ($discountPerBase > 0) {
+                        // Name the rung only when it is not the smallest one;
+                        // "3 tablets" needs no explanation, "2 strips" does.
+                        $unitIsBase = $itemType === 'product'
+                            || $itemModel->levelKeyFor($item['unit']) === 'base';
+
                         $discountRows[] = [
-                            'item' => ($itemModel->name ?? '—') . ($item['unit'] !== 'tablet' ? ' (' . $item['unit'] . ')' : ''),
+                            'item' => ($itemModel->name ?? '—') . ($unitIsBase ? '' : ' (' . $item['unit'] . ')'),
                             'shelf_price_per_base_unit' => $shelfBase,
                             'charged_price_per_base_unit' => $pricePerBase,
                             'discount_per_base_unit' => $discountPerBase,
@@ -328,17 +347,19 @@ class DispenseController extends Controller
         foreach ($drugs as $drug) {
             $results[] = $this->catalogEntry(
                 'drug:' . $drug->id, $drug->name, $drug->strength,
-                $drug->baseUnitLabel(), $drug->unitsPerStrip(), $drug->unitsPerPack(),
+                // Only the rungs ticked on the drug. An unticked unit must not
+                // appear at the till, so it is never sent to the browser.
+                $drug->sellableLevels(),
                 $drugMarkers[$drug->id] ?? null, $drugPrices[$drug->id] ?? null
             );
         }
 
         foreach ($products as $product) {
-            // A product has no strip/pack geometry - it is counted in whole
-            // pieces - so its unit list stays "piece (base)".
+            // A product has no packing geometry - it is counted in whole
+            // pieces - so it offers a single rung.
             $results[] = $this->catalogEntry(
                 'product:' . $product->id, $product->name, null,
-                'piece', 1, 1,
+                [['key' => 'base', 'name' => 'piece', 'factor' => 1]],
                 $productMarkers[$product->id] ?? null, $productPrices[$product->id] ?? null
             );
         }
@@ -349,18 +370,25 @@ class DispenseController extends Controller
     /**
      * One catalogue row in the shape the sale screen consumes.
      *
+     * @param  array<int, array{key:string, name:string, factor:int}>  $levels  biggest first
      * @param  array{rank: int, quantity: int}|null  $marker
      */
-    protected function catalogEntry(string $key, string $name, ?string $strength, string $base, int $strip, int $pack, ?array $marker, $price): array
+    protected function catalogEntry(string $key, string $name, ?string $strength, array $levels, ?array $marker, $price): array
     {
         return [
             'key' => $key,
             'name' => $name,
             'strength' => $strength,
             'label' => trim($name . ($strength ? " ({$strength})" : '')),
-            'base' => $base,
-            'strip' => $strip,
-            'pack' => $pack,
+            // What this item may be sold as, biggest unit first, each with the
+            // number of base units it holds. The screen builds its unit list
+            // from this, so the till can never offer a unit the drug does not
+            // have, and the price of a unit is base price x factor.
+            'levels' => array_values(array_map(fn (array $level) => [
+                'key' => $level['key'],
+                'name' => $level['name'],
+                'factor' => max(1, (int) $level['factor']),
+            ], $levels)),
             // "#1 - 40 left": the batch FEFO will actually reach for.
             'marker' => $marker ? sprintf('#%d - %d left', $marker['rank'], $marker['quantity']) : null,
             // Locked shelf price per base unit. Re-derived server-side on save;

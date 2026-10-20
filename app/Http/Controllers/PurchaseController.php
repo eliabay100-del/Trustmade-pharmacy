@@ -43,7 +43,18 @@ class PurchaseController extends Controller
         $drugs = Drug::all();
         $products = Product::where('active', true)->orderBy('name')->get();
         $suppliers = Supplier::all();
-        return view('purchases.create', compact('drugs', 'products', 'suppliers'));
+
+        // The rungs each drug has, biggest first, so a line can offer the
+        // invoice's own unit ("2 boxes") instead of three fixed words.
+        $drugLevels = $drugs->mapWithKeys(fn (Drug $drug) => [
+            $drug->id => array_map(fn (array $level) => [
+                'key' => $level['key'],
+                'name' => $level['name'],
+                'factor' => max(1, (int) $level['factor']),
+            ], $drug->packingLevels()),
+        ]);
+
+        return view('purchases.create', compact('drugs', 'products', 'suppliers', 'drugLevels'));
     }
 
     public function store(Request $request)
@@ -97,7 +108,10 @@ class PurchaseController extends Controller
             // it is intentionally not unique on this table.
             'items.*.batch_number' => ['nullable', 'string', 'max:255'],
             'items.*.quantity_received' => 'required|integer|min:1',
-            'items.*.quantity_unit' => 'required|in:tablet,strip,pack',
+            // Checked per line below: a drug may only be bought in a unit it
+            // actually has, and the old tablet/strip/pack words still mean
+            // biggest/middle/smallest for forms cached before this change.
+            'items.*.quantity_unit' => 'required|string|max:20',
             'items.*.cost_per_unit' => 'required|numeric|min:0',
             'items.*.selling_price_per_unit' => 'required|numeric|min:0',
             // Expiry is mandatory on every line. FEFO dispensing, the
@@ -134,6 +148,13 @@ class PurchaseController extends Controller
             foreach ($request->items as $line) {
                 $item = $line['item_type'] === 'product' ? Product::findOrFail($line['item_id']) : Drug::findOrFail($line['item_id']);
                 $isDrug = $item instanceof Drug;
+
+                if ($isDrug && $item->levelKeyFor($line['quantity_unit']) === null) {
+                    throw new \Exception(
+                        $item->name . ' has no ' . $line['quantity_unit'] . ' to buy.'
+                    );
+                }
+
                 $qtyBase = $isDrug ? $item->toBaseQuantity((int) $line['quantity_received'], $line['quantity_unit']) : (int) $line['quantity_received'];
                 $totalCost = round((float) $line['quantity_received'] * (float) $line['cost_per_unit'], 2);
                 $costPerBase = $isDrug ? $item->pricePerBase((float) $line['cost_per_unit'], $line['quantity_unit']) : (float) $line['cost_per_unit'];

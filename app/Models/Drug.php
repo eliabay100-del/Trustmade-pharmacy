@@ -218,6 +218,60 @@ class Drug extends Model
     }
 
     /**
+     * Which rung a screen's unit word means, or null when this drug has no
+     * such rung.
+     *
+     * Understands the same three vocabularies as baseUnitsPer(): the level key
+     * ('top', 'middle', 'base'), the level's own name ('box', 'strip'), and
+     * the old position words ('pack', 'strip', 'tablet'). Kept separate from
+     * baseUnitsPer() because that one answers "how many", while this one
+     * answers "is that a real rung", which is what a form has to reject.
+     */
+    public function levelKeyFor(string $unit): ?string
+    {
+        $unit = strtolower(trim($unit));
+        $levels = $this->packingLevels();
+
+        // The three old words are positions, and a drug may not have a rung at
+        // that position any more. A one-rung bottle has no "tablet"; a pack of
+        // 30 capsules has no "strip". The old fixed geometry gave those words
+        // the factor of the nearest rung it did have (1 when there was none),
+        // so collapse the same way rather than rejecting a form that was cached
+        // before the drug was re-described.
+        $fallbacks = [
+            'pack' => ['top', 'middle', 'base'],
+            'strip' => ['middle', 'base', 'top'],
+            'tablet' => ['base', 'top'],
+        ];
+
+        if (isset($fallbacks[$unit])) {
+            foreach ($fallbacks[$unit] as $position) {
+                foreach ($levels as $level) {
+                    if ($level['key'] === $position) {
+                        return $position;
+                    }
+                }
+            }
+        }
+
+        foreach ($levels as $level) {
+            if ($level['key'] === $unit || $level['name'] === $unit) {
+                return $level['key'];
+            }
+        }
+
+        return null;
+    }
+
+    /** Whether a sale may leave the shelf as this unit. */
+    public function sellsIn(string $unit): bool
+    {
+        $key = $this->levelKeyFor($unit);
+
+        return $key !== null && in_array($key, $this->sellableUnitKeys(), true);
+    }
+
+    /**
      * How many base units one of $unit is.
      *
      * Accepts a level key ('top', 'middle', 'base'), the level's own name
