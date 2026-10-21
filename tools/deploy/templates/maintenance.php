@@ -91,9 +91,21 @@ if (SEED_CLASS !== '') {
 }
 
 // The tax-relief move: medical supplies, vitamins and infant formula belong
-// on the drugs side. Idempotent, and safe to run when there is nothing to
-// move. It keeps stock, batches, expiry and sales history.
+// on the drugs side. It deletes product rows, so the first visit only lists
+// what it would move. A person reviews that list, then opens the same address
+// with &apply_move=1 to do it. The list is read-only, so it is safe to show
+// even before the move is approved.
 if (MOVE_CATALOGUE) {
+    $run('pmas:move-products-to-drugs');
+
+    if (($_GET['apply_move'] ?? '') !== '1') {
+        echo "REVIEW THE LIST ABOVE.\n";
+        echo "Nothing has been moved. If every row is right, open this same\n";
+        echo "address once more with &apply_move=1 added to the end.\n";
+        echo "This page has NOT deleted itself.\n";
+        exit(0);
+    }
+
     $run('pmas:move-products-to-drugs --apply');
 } else {
     echo "No catalogue move in this update.\n\n";
