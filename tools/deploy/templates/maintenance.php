@@ -24,6 +24,7 @@
 const MAINTENANCE_TOKEN = '__TOKEN__';
 const RUN_MIGRATIONS = __RUN_MIGRATIONS__;
 const SEED_CLASS = '__SEED_CLASS__';
+const MOVE_CATALOGUE = __MOVE_CATALOGUE__;
 
 header('Content-Type: text/plain; charset=utf-8');
 
@@ -87,6 +88,15 @@ if (SEED_CLASS !== '') {
     $run('db:seed --class=' . SEED_CLASS . ' --force');
 } else {
     echo "No one-time import in this update.\n\n";
+}
+
+// The tax-relief move: medical supplies, vitamins and infant formula belong
+// on the drugs side. Idempotent, and safe to run when there is nothing to
+// move. It keeps stock, batches, expiry and sales history.
+if (MOVE_CATALOGUE) {
+    $run('pmas:move-products-to-drugs --apply');
+} else {
+    echo "No catalogue move in this update.\n\n";
 }
 
 // Never `optimize`, only `optimize:clear`: the application is deliberately

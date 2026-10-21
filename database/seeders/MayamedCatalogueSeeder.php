@@ -1090,6 +1090,13 @@ class MayamedCatalogueSeeder extends Seeder
         $productsUpdated = 0;
 
         foreach (array_merge(self::PRODUCTS, self::LATE_PRODUCTS) as $row) {
+            // Medical supplies, vitamins and antiseptics have moved to the
+            // drugs side. Re-seeding must not put them back on the products
+            // side; the move command fills the drug row instead.
+            if (Drug::where('sku', $row['sku'])->exists()) {
+                continue;
+            }
+
             $existing = Product::where('sku', $row['sku'])->first();
 
             Product::updateOrCreate(

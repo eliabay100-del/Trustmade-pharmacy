@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -48,20 +49,14 @@ class ProductController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'sku' => 'nullable|string|max:100|unique:products,sku',
-            'category_id' => 'required|exists:product_categories,id',
-            'brand' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'purchase_price' => 'required|numeric|min:0',
-            'selling_price' => 'required|numeric|min:0',
-            'minimum_stock_level' => 'required|numeric|min:0',
-        ]);
-        $validated['minimum_stock'] = $validated['minimum_stock_level'];
+        $validated = $this->validated($request);
+
+        $validated['minimum_stock'] = $validated['minimum_stock_level'] ?? 0;
         $validated['sku'] = filled($validated['sku'] ?? null) ? trim($validated['sku']) : null;
         unset($validated['minimum_stock_level']);
+
         Product::create($validated + ['active' => true]);
+
         return redirect()->route('products.index')->with('success', 'Product added. Record a purchase to add stock.');
     }
 
@@ -73,9 +68,38 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product)
     {
+        $validated = $this->validated($request, $product);
+
+        $validated['minimum_stock'] = $validated['minimum_stock_level'] ?? 0;
+        $validated['sku'] = filled($validated['sku'] ?? null) ? trim($validated['sku']) : null;
+        unset($validated['minimum_stock_level']);
+
+        $product->update($validated + ['active' => $request->boolean('active')]);
+
+        return redirect()->route('products.index')->with('success', 'Product updated.');
+    }
+
+    /**
+     * Products use the same three-rung sentence as drugs, with a wider choice
+     * of base units because a product may be a bottle, a roll or a pair.
+     *
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, ?Product $product = null): array
+    {
+        $tops = ['pack', 'box', 'bottle', 'tin', 'vial', 'tube', 'piece'];
+        $bases = ['piece', 'bottle', 'roll', 'sachet', 'ampoule', 'bag', 'pair', 'unit', 'tablet', 'capsule'];
+
+        if ($product?->unit_top) {
+            $tops[] = strtolower((string) $product->unit_top);
+        }
+        if ($product?->unit_base) {
+            $bases[] = strtolower((string) $product->unit_base);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'sku' => 'nullable|string|max:100|unique:products,sku,' . $product->id,
+            'sku' => 'nullable|string|max:100|unique:products,sku' . ($product ? ',' . $product->id : ''),
             'category_id' => 'required|exists:product_categories,id',
             'brand' => 'nullable|string|max:255',
             'description' => 'nullable|string',
@@ -83,12 +107,104 @@ class ProductController extends Controller
             'selling_price' => 'required|numeric|min:0',
             'minimum_stock_level' => 'required|numeric|min:0',
             'active' => 'nullable|boolean',
+
+            // Packing. Optional so older callers that only post a price and a
+            // minimum still work; the model then keeps a single rung.
+            'unit_top' => ['nullable', Rule::in(array_values(array_unique($tops)))],
+            'inner' => ['nullable', Rule::in(['none', 'strip', 'sachet', 'ampoule', 'bottle', 'loose'])],
+            'top_holds' => [
+                'nullable', 'integer', 'min:1', 'max:10000',
+                Rule::requiredIf(fn () => $this->holdsContents($request)),
+            ],
+            'middle_holds' => [
+                'nullable', 'integer', 'min:1', 'max:10000',
+                Rule::requiredIf(fn () => $this->holdsContents($request)
+                    && $request->input('inner') === 'strip'),
+            ],
+            'unit_base' => ['nullable', Rule::in(array_values(array_unique($bases)))],
+
+            // Legacy geometry, still accepted.
+            'unit_of_measure' => 'nullable|string|max:50',
+            'units_per_strip' => 'nullable|integer|min:1|max:10000',
+            'strips_per_pack' => 'nullable|integer|min:1|max:10000',
+        ], [
+            'top_holds.required' => 'Tell us how many fit in one pack or box.',
+            'middle_holds.required' => 'Tell us how many pieces one strip holds.',
         ]);
-        $validated['minimum_stock'] = $validated['minimum_stock_level'];
-        $validated['sku'] = filled($validated['sku'] ?? null) ? trim($validated['sku']) : null;
-        unset($validated['minimum_stock_level']);
-        $product->update($validated + ['active' => $request->boolean('active')]);
-        return redirect()->route('products.index')->with('success', 'Product updated.');
+
+        unset($validated['inner']);
+
+        if ($request->filled('unit_top')) {
+            return array_merge($validated, $this->packingAttributes($request));
+        }
+
+        $validated['unit_of_measure'] = $validated['unit_of_measure'] ?? 'piece';
+        $validated['units_per_strip'] = $validated['units_per_strip'] ?? 1;
+        $validated['strips_per_pack'] = $validated['strips_per_pack'] ?? 1;
+
+        return $validated;
+    }
+
+    private function holdsContents(Request $request): bool
+    {
+        $top = strtolower((string) $request->input('unit_top'));
+
+        if (in_array($top, ['bottle', 'tin', 'vial', 'tube', 'piece'], true)) {
+            return false;
+        }
+
+        return $request->input('inner', 'none') !== 'none';
+    }
+
+    /**
+     * Turn the form's sentence into the rungs the model stores.
+     *
+     * @return array<string, mixed>
+     */
+    private function packingAttributes(Request $request): array
+    {
+        $top = strtolower((string) $request->input('unit_top'));
+        $inner = (string) $request->input('inner', 'none');
+        $held = max(1, (int) $request->input('top_holds'));
+        $perStrip = max(1, (int) $request->input('middle_holds'));
+        $base = strtolower((string) $request->input('unit_base', 'piece'));
+
+        if (in_array($top, ['bottle', 'tin', 'vial', 'tube', 'piece'], true) || $inner === 'none') {
+            return [
+                'unit_top' => $top,
+                'unit_middle' => null,
+                'unit_base' => $top,
+                'top_holds' => null,
+                'middle_holds' => null,
+                'sell_top' => true,
+                'sell_middle' => false,
+                'sell_base' => true,
+            ];
+        }
+
+        if ($inner === 'strip') {
+            return [
+                'unit_top' => $top,
+                'unit_middle' => 'strip',
+                'unit_base' => $base,
+                'top_holds' => $held,
+                'middle_holds' => $perStrip,
+                'sell_top' => true,
+                'sell_middle' => $request->boolean('sell_middle'),
+                'sell_base' => $request->boolean('sell_base'),
+            ];
+        }
+
+        return [
+            'unit_top' => $top,
+            'unit_middle' => null,
+            'unit_base' => $inner === 'loose' ? $base : $inner,
+            'top_holds' => $held,
+            'middle_holds' => null,
+            'sell_top' => true,
+            'sell_middle' => false,
+            'sell_base' => $request->boolean('sell_base'),
+        ];
     }
 
     public function destroy(Product $product)

@@ -213,4 +213,26 @@ class PackingReconciliationTest extends TestCase
         $this->assertNotContains($stocked->id, $lowStock->pluck('id')->all());
         $this->assertContains($short->id, $lowStock->pluck('id')->all());
     }
+
+    /**
+     * Expired stock is still on the shelf, but it cannot be sold, so it must
+     * not make a drug look healthy. The dashboard card and the alerts list
+     * apply the same rule, otherwise the link lands on a different answer.
+     */
+    public function test_expired_stock_does_not_clear_a_low_stock_warning(): void
+    {
+        // 96 tablets minimum: 48 expired + 48 sellable is still short.
+        $drug = $this->makeDrug('Expired Leftovers', 2);
+        $this->addBatch($drug, 48, now()->subMonths(2)->toDateString());
+        $this->addBatch($drug, 48, now()->addMonths(6)->toDateString());
+
+        $dashboard = $this->actingAs($this->owner)->get(route('dashboard'))->assertOk();
+        $alerts = $this->actingAs($this->owner)->get(route('alerts.index'))->assertOk();
+
+        $lowStock = $alerts->viewData('lowStockDrugs');
+
+        $this->assertSame($lowStock->count(), $dashboard->viewData('lowStockCount'));
+        $this->assertContains($drug->id, $lowStock->pluck('id')->all());
+        $this->assertSame(48, (int) $drug->fresh()->current_stock);
+    }
 }

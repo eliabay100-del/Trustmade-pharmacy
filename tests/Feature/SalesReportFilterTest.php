@@ -151,4 +151,25 @@ class SalesReportFilterTest extends TestCase
             $response->getContent(),
         );
     }
+
+    /**
+     * Tickboxes, not a range: January + March must not pick up February on
+     * the way through, and the one total is the sum of the ticked months.
+     */
+    public function test_ticking_several_months_combines_them_and_skips_the_months_between(): void
+    {
+        $year = (int) now()->year;
+        $this->sale(\Carbon\Carbon::create($year, 1, 15)->toDateTimeString(), 100);
+        $this->sale(\Carbon\Carbon::create($year, 2, 15)->toDateTimeString(), 999);
+        $this->sale(\Carbon\Carbon::create($year, 3, 15)->toDateTimeString(), 250);
+
+        $this->actingAs($this->owner)->get(route('reports.sales', [
+            'months' => [1, 3],
+            'year' => $year,
+        ]))
+            ->assertOk()
+            ->assertSee('ETB 350.00')
+            ->assertDontSee('ETB 1,349.00')
+            ->assertSee('January, March ' . $year);
+    }
 }

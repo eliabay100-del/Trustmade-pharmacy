@@ -46,6 +46,11 @@ class AlertController extends Controller
             ->selectSub(
                 \App\Models\PurchaseBatch::selectRaw('COALESCE(SUM(quantity_remaining), 0)')
                     ->whereColumn('purchase_batches.drug_id', 'drugs.id')
+                    // Expired batches are still on the shelf but cannot be
+                    // sold, so they must not lift a drug above its minimum.
+                    ->where(fn ($q) => $q
+                        ->whereNull('expiry_date')
+                        ->orWhere('expiry_date', '>=', Carbon::today()->toDateString()))
                     ->when($branchId, fn ($q) => $q->where('branch_id', $branchId)),
                 'total_stock'
             )
@@ -58,11 +63,14 @@ class AlertController extends Controller
             ->selectSub(
                 \App\Models\PurchaseBatch::selectRaw('COALESCE(SUM(quantity_remaining), 0)')
                     ->whereColumn('purchase_batches.product_id', 'products.id')
+                    ->where(fn ($q) => $q
+                        ->whereNull('expiry_date')
+                        ->orWhere('expiry_date', '>=', Carbon::today()->toDateString()))
                     ->when($branchId, fn ($q) => $q->where('branch_id', $branchId)),
                 'total_stock'
             )
             ->groupBy('products.id')
-            ->havingRaw('total_stock <= products.minimum_stock')
+            ->havingRaw('total_stock <= products.minimum_stock * products.units_per_top')
             ->orderBy('name');
         $lowStockDrugs = $drugStockQuery->get();
         $lowStockProducts = $productStockQuery->get();

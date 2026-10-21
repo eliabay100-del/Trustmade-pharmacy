@@ -142,11 +142,12 @@ class DispenseController extends Controller
                     [$itemType, $itemId] = explode(':', $item['drug_id'], 2);
                     $itemModel = $itemType === 'product' ? Product::findOrFail($itemId) : Drug::findOrFail($itemId);
 
-                    // A drug may only leave the shelf as a unit that is ticked
-                    // on its own record. The browser no longer offers the rest,
-                    // but a stale tab or a hand-made request could still send
-                    // one, and "we sold a strip of a bottle" must not post.
-                    if ($itemType === 'drug' && ! $itemModel->sellsIn($item['unit'])) {
+                    // A drug or product may only leave the shelf as a unit
+                    // that is ticked on its own record. The browser no longer
+                    // offers the rest, but a stale tab or a hand-made request
+                    // could still send one, and "we sold a strip of a bottle"
+                    // must not post.
+                    if (! $itemModel->sellsIn($item['unit'])) {
                         throw new \Exception(
                             $itemModel->name . ' is not sold by the ' . $item['unit'] . '.'
                         );
@@ -199,8 +200,8 @@ class DispenseController extends Controller
                     if ($discountPerBase > 0) {
                         // Name the rung only when it is not the smallest one;
                         // "3 tablets" needs no explanation, "2 strips" does.
-                        $unitIsBase = $itemType === 'product'
-                            || $itemModel->levelKeyFor($item['unit']) === 'base';
+                        $unitIsBase = $itemModel->levelKeyFor($item['unit']) === 'base'
+                            || count($itemModel->packingLevels()) === 1;
 
                         $discountRows[] = [
                             'item' => ($itemModel->name ?? '—') . ($unitIsBase ? '' : ' (' . $item['unit'] . ')'),
@@ -331,7 +332,13 @@ class DispenseController extends Controller
             })
             ->orderBy('name')
             ->limit($limit)
-            ->get(['id', 'name']);
+            ->get([
+                'id', 'name', 'sku',
+                'unit_of_measure', 'units_per_strip', 'strips_per_pack',
+                'unit_top', 'unit_middle', 'unit_base',
+                'top_holds', 'middle_holds', 'units_per_top',
+                'sell_top', 'sell_middle', 'sell_base',
+            ]);
 
         // Markers and prices are worked out for the rows that matched, not for
         // the whole catalogue on every keystroke.
@@ -355,11 +362,11 @@ class DispenseController extends Controller
         }
 
         foreach ($products as $product) {
-            // A product has no packing geometry - it is counted in whole
-            // pieces - so it offers a single rung.
+            // Products carry the same packing rungs as drugs, so the till can
+            // offer "box", "piece" or whatever the product record describes.
             $results[] = $this->catalogEntry(
                 'product:' . $product->id, $product->name, null,
-                [['key' => 'base', 'name' => 'piece', 'factor' => 1]],
+                $product->sellableLevels(),
                 $productMarkers[$product->id] ?? null, $productPrices[$product->id] ?? null
             );
         }

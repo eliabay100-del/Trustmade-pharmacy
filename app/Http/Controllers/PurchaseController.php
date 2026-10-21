@@ -54,7 +54,17 @@ class PurchaseController extends Controller
             ], $drug->packingLevels()),
         ]);
 
-        return view('purchases.create', compact('drugs', 'products', 'suppliers', 'drugLevels'));
+        // Products now describe packing too: a box of 12 bottles, a pack of
+        // 50 masks, or a single piece sold whole.
+        $productLevels = $products->mapWithKeys(fn (Product $product) => [
+            $product->id => array_map(fn (array $level) => [
+                'key' => $level['key'],
+                'name' => $level['name'],
+                'factor' => max(1, (int) $level['factor']),
+            ], $product->packingLevels()),
+        ]);
+
+        return view('purchases.create', compact('drugs', 'products', 'suppliers', 'drugLevels', 'productLevels'));
     }
 
     public function store(Request $request)
@@ -149,16 +159,16 @@ class PurchaseController extends Controller
                 $item = $line['item_type'] === 'product' ? Product::findOrFail($line['item_id']) : Drug::findOrFail($line['item_id']);
                 $isDrug = $item instanceof Drug;
 
-                if ($isDrug && $item->levelKeyFor($line['quantity_unit']) === null) {
+                if ($item->levelKeyFor($line['quantity_unit']) === null) {
                     throw new \Exception(
                         $item->name . ' has no ' . $line['quantity_unit'] . ' to buy.'
                     );
                 }
 
-                $qtyBase = $isDrug ? $item->toBaseQuantity((int) $line['quantity_received'], $line['quantity_unit']) : (int) $line['quantity_received'];
+                $qtyBase = $item->toBaseQuantity((int) $line['quantity_received'], $line['quantity_unit']);
                 $totalCost = round((float) $line['quantity_received'] * (float) $line['cost_per_unit'], 2);
-                $costPerBase = $isDrug ? $item->pricePerBase((float) $line['cost_per_unit'], $line['quantity_unit']) : (float) $line['cost_per_unit'];
-                $sellingPerBase = $isDrug ? $item->pricePerBase((float) $line['selling_price_per_unit'], $line['quantity_unit']) : (float) $line['selling_price_per_unit'];
+                $costPerBase = $item->pricePerBase((float) $line['cost_per_unit'], $line['quantity_unit']);
+                $sellingPerBase = $item->pricePerBase((float) $line['selling_price_per_unit'], $line['quantity_unit']);
                 $batch = PurchaseBatch::create([
                     'drug_id' => $isDrug ? $item->id : null,
                     'product_id' => $isDrug ? null : $item->id,

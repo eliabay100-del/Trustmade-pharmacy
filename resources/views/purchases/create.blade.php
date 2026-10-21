@@ -91,7 +91,7 @@
                     <p class="unit-preview text-xs font-medium text-[var(--brand-primary-dark)]"></p>
                 </div>
             </div>
-            <p class="text-xs text-[#64748b] mt-3">Pick the unit the invoice uses — pack, box, bottle, strip or tablet — and enter the quantity and price in that unit. Stock is stored in base units. Product quantities are individual units. An expiry date is required on every line — for items that never expire, use a far-future date such as 31/12/2099 so it never appears in the alerts.</p>
+            <p class="text-xs text-[#64748b] mt-3">Pick the unit the invoice uses - pack, box, bottle, strip or tablet - and enter the quantity and price in that unit. Stock is stored in base units. An expiry date is required on every line - for items that never expire, use a far-future date such as 31/12/2099 so it never appears in the alerts.</p>
         </div>
 
         <div class="flex gap-3"><button class="bg-[var(--brand-primary)] text-white font-medium text-sm py-2.5 px-5 rounded-lg">Save Purchase</button><a href="{{ route('purchases.index') }}" class="text-[#64748b] py-2.5 px-4">Cancel</a></div>
@@ -143,8 +143,9 @@ document.addEventListener('alpine:init', () => {
     const lines = document.getElementById('purchase-lines');
     let index = 1;
 
-    // The rungs each drug has, biggest first, keyed by drug id.
+    // The rungs each drug / product has, biggest first, keyed by id.
     const drugLevels = @json($drugLevels);
+    const productLevels = @json($productLevels);
 
     const plural = (word) => /(s|x|z|ch|sh)$/i.test(word) ? word + 'es' : word + 's';
 
@@ -165,7 +166,7 @@ document.addEventListener('alpine:init', () => {
         const preview = line.querySelector('.unit-preview');
 
         const levels = () => type.value === 'product'
-            ? [{ key: 'base', name: 'piece', factor: 1 }]
+            ? (productLevels[product.value] || [])
             : (drugLevels[drug.value] || []);
 
         const refreshLabels = () => {
@@ -212,6 +213,7 @@ document.addEventListener('alpine:init', () => {
 
         type.addEventListener('change', sync);
         drug.addEventListener('change', syncUnits);
+        product.addEventListener('change', syncUnits);
         unit.addEventListener('change', refreshLabels);
         qty.addEventListener('input', refreshLabels);
 

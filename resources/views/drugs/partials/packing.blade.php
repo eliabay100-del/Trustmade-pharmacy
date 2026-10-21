@@ -40,7 +40,7 @@
         $tops[$unitTop] = ucfirst($unitTop);
     }
 
-    $bases = [
+    $bases = $baseOptions ?? [
         'tablet' => 'Tablets',
         'capsule' => 'Capsules',
         'suppository' => 'Suppositories',
@@ -79,7 +79,7 @@
                 <option value="sachet" @selected($inner === 'sachet')>Sachets</option>
                 <option value="ampoule" @selected($inner === 'ampoule')>Ampoules</option>
                 <option value="bottle" @selected($inner === 'bottle')>Bottles</option>
-                <option value="loose" @selected($inner === 'loose')>Tablets / capsules (loose)</option>
+                <option value="loose" @selected($inner === 'loose')>Loose items (tablets, pieces)</option>
                 <option value="none" @selected($inner === 'none')>Nothing — sold as one unit</option>
             </select>
         </div>
@@ -166,9 +166,10 @@
 
     function render() {
         var t = top.value;
-        // Bottles, tins, vials and tubes are never opened; everything else may
-        // hold something countable, including a unit this drug already uses.
-        var soldWhole = (t === 'bottle' || t === 'tin' || t === 'vial' || t === 'tube');
+        // Bottles, tins, vials, tubes and single pieces are never opened;
+        // everything else may hold something countable, including a unit this
+        // record already uses.
+        var soldWhole = (t === 'bottle' || t === 'tin' || t === 'vial' || t === 'tube' || t === 'piece');
         var bulk = !soldWhole;
         var i = inner.value;
         var isStrip = bulk && i === 'strip';

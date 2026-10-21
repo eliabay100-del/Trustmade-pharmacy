@@ -9,6 +9,8 @@ use App\Models\Drug;
 use App\Models\DrugCategory;
 use App\Models\PurchaseBatch;
 use App\Models\Supplier;
+use App\Models\User;
+use Database\Seeders\AccountSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -71,5 +73,46 @@ class ReportExportTest extends TestCase
         $year = (int) now()->year;
 
         $this->assertEquals(1, (new PurchasesSheetExport($branchA->id, $month, $year))->collection()->count());
+    }
+
+    /**
+     * Several ticked months come back as one ZIP with one workbook per month,
+     * not as a single combined workbook and not as several downloads.
+     */
+    public function test_exporting_several_months_returns_one_workbook_per_month_in_a_zip(): void
+    {
+        $this->seed(AccountSeeder::class);
+
+        $branch = Branch::create(['name' => 'Branch A']);
+        $owner = User::create([
+            'name' => 'Owner', 'username' => 'owner', 'email' => 'owner@example.com',
+            'password' => 'secret1234', 'role' => 'owner_admin',
+            'branch_id' => $branch->id,
+        ]);
+        $this->batch($branch->id, 100.0);
+
+        $year = (int) now()->year;
+        $response = $this->actingAs($owner)->get(route('reports.export.download', [
+            'months' => [1, 3],
+            'year' => $year,
+        ]));
+
+        $response->assertOk();
+        $this->assertStringContainsString('zip', (string) $response->headers->get('content-type'));
+
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($response->getFile()->getPathname()) === true);
+
+        $names = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $names[] = $zip->getNameIndex($i);
+        }
+        $zip->close();
+
+        sort($names);
+        $this->assertSame([
+            'pmas-accounting-' . $year . '-01.xlsx',
+            'pmas-accounting-' . $year . '-03.xlsx',
+        ], $names);
     }
 }

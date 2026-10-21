@@ -104,4 +104,41 @@ class ProductIntegrationTest extends TestCase
             ->assertSee('Toothbrush')
             ->assertSee('minimum 10');
     }
+
+    /**
+     * An expired batch cannot be sold, so it must not hide a product that is
+     * below its minimum on sellable stock alone.
+     */
+    public function test_expired_product_stock_does_not_hide_a_low_stock_alert(): void
+    {
+        $product = Product::create([
+            'name' => 'Expired Toothpaste', 'sku' => 'TP-EXP',
+            'category_id' => ProductCategory::create(['name' => 'Oral Care'])->id,
+            'purchase_price' => 20, 'selling_price' => 35, 'minimum_stock' => 10,
+        ]);
+
+        PurchaseBatch::create([
+            'product_id' => $product->id, 'supplier_id' => $this->supplier->id,
+            'branch_id' => $this->branch->id, 'batch_number' => 'TP-OLD',
+            'quantity_received' => 20, 'quantity_remaining' => 20,
+            'cost_per_unit' => 20, 'selling_price_per_unit' => 35,
+            'expiry_date' => now()->subMonth()->toDateString(),
+            'purchase_date' => now(),
+        ]);
+        PurchaseBatch::create([
+            'product_id' => $product->id, 'supplier_id' => $this->supplier->id,
+            'branch_id' => $this->branch->id, 'batch_number' => 'TP-NEW',
+            'quantity_received' => 5, 'quantity_remaining' => 5,
+            'cost_per_unit' => 20, 'selling_price_per_unit' => 35,
+            'expiry_date' => now()->addYear()->toDateString(),
+            'purchase_date' => now(),
+        ]);
+
+        $this->actingAs($this->user)->get(route('alerts.index'))
+            ->assertOk()
+            ->assertSee('Expired Toothpaste')
+            ->assertSee('minimum 10');
+
+        $this->assertSame(5, $product->fresh()->current_stock);
+    }
 }

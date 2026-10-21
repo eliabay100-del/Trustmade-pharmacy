@@ -118,9 +118,10 @@ class CatalogSearchTest extends TestCase
 
         $this->assertStringStartsWith('product:', $row['key']);
         $this->assertSame('Surgical Face Mask', $row['label']);
-        // Whole pieces: one rung, no strip/pack geometry.
+        // Whole pieces: one rung, no strip/pack geometry. Products use the
+        // same packing model as drugs now, so the single rung is the top one.
         $this->assertSame([
-            ['key' => 'base', 'name' => 'piece', 'factor' => 1],
+            ['key' => 'top', 'name' => 'piece', 'factor' => 1],
         ], $row['levels']);
     }
 

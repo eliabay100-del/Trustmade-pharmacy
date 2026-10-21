@@ -12,7 +12,12 @@ class DrugController extends Controller
     public function index(Request $request)
     {
         $query = Drug::with('category')
-            ->withSum('purchaseBatches as current_stock', 'quantity_remaining')
+            ->withSum([
+                'purchaseBatches as current_stock' => fn ($batches) => $batches
+                    ->where(fn ($q) => $q
+                        ->whereNull('expiry_date')
+                        ->orWhere('expiry_date', '>=', now()->toDateString())),
+            ], 'quantity_remaining')
             ->orderBy('name')
             ;
 
@@ -22,10 +27,12 @@ class DrugController extends Controller
                 $drugQuery->where('name', 'like', "%{$term}%")
                     ->orWhere('generic_name', 'like', "%{$term}%")
                     ->orWhere('strength', 'like', "%{$term}%")
-                    ->orWhere('form', 'like', "%{$term}%");
+                    ->orWhere('form', 'like', "%{$term}%")
+                    ->orWhere('sku', 'like', "%{$term}%");
             });
         }
         if ($request->filled('category_id')) $query->where('category_id', $request->category_id);
+        if ($request->filled('kind')) $query->where('kind', $request->input('kind'));
 
         $drugs = $query->paginate(15)->withQueryString();
         $categories = DrugCategory::orderBy('name')->get();
@@ -104,6 +111,8 @@ class DrugController extends Controller
             'generic_name' => 'nullable|string|max:255',
             'strength' => 'nullable|string|max:100',
             'form' => 'nullable|string|max:100',
+            'kind' => ['nullable', Rule::in(array_keys(Drug::KINDS))],
+            'sku' => ['nullable', 'string', 'max:100', Rule::unique('drugs', 'sku')->ignore($drug?->id)],
             'category_id' => 'required|exists:drug_categories,id',
             'minimum_stock_level' => 'nullable|numeric|min:0',
 

@@ -25,5 +25,10 @@ class DatabaseSeeder extends Seeder
 
         // Demo catalog for local development only.
         $this->call(CatalogSeeder::class);
+
+        // The demo catalog still describes medical supplies and antiseptics as
+        // products, the shape they had before the tax-relief move. Convert
+        // them here so a fresh local install matches the live catalogue.
+        app(\App\Services\CatalogueMoveService::class)->apply();
     }
 }

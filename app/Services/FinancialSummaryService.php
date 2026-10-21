@@ -40,11 +40,15 @@ class FinancialSummaryService
     /**
      * Profit and loss for one period.
      *
-     * @param  array{0: Carbon, 1: Carbon}|null  $range  null = all time
+     * Accepts either a single [start, end] pair or a list of pairs (one per
+     * ticked month). The list form keeps the gaps out: January + March must
+     * not quietly include February.
+     *
+     * @param  array{0: Carbon, 1: Carbon}|array<int, array{0: Carbon, 1: Carbon}>|null  $ranges  null = all time
      */
-    public function profitAndLoss(?int $branchId, ?array $range): array
+    public function profitAndLoss(?int $branchId, ?array $ranges): array
     {
-        $balances = $this->balances($branchId, $range);
+        $balances = $this->balances($branchId, $ranges);
 
         $revenue = $balances->where('type', 'revenue')->sum('balance');
         $cogs = $balances->where('code', self::COGS_CODE)->sum('balance');
@@ -108,18 +112,26 @@ class FinancialSummaryService
      * One grouped query rather than one per account: this runs on every
      * financial report load and the voucher list behind it is already paged.
      *
-     * @param  array{0: Carbon, 1: Carbon}|null  $range  bounded period, or null
+     * @param  array{0: Carbon, 1: Carbon}|array<int, array{0: Carbon, 1: Carbon}>|null  $ranges  bounded period(s), or null
      * @param  Carbon|null  $asOf  inclusive upper bound when unbounded
      * @return \Illuminate\Support\Collection<string, array{code: string, name: string, type: string, balance: float}>
      */
-    protected function balances(?int $branchId, ?array $range, ?Carbon $asOf = null)
+    protected function balances(?int $branchId, ?array $ranges, ?Carbon $asOf = null)
     {
         $rows = Ledger::query()
             ->join('journal_entries', 'journal_entries.id', '=', 'ledgers.journal_entry_id')
             ->when($branchId, fn ($query) => $query->where('ledgers.branch_id', $branchId))
             ->when(
-                $range,
-                fn ($query) => $query->whereBetween('journal_entries.date', $range),
+                $ranges,
+                function ($query) use ($ranges) {
+                    $ranges = $this->normaliseRanges($ranges);
+
+                    $query->where(function ($query) use ($ranges) {
+                        foreach ($ranges as $range) {
+                            $query->orWhereBetween('journal_entries.date', $range);
+                        }
+                    });
+                },
                 fn ($query) => $query->when($asOf, fn ($q) => $q->where('journal_entries.date', '<=', $asOf))
             )
             ->groupBy('ledgers.account_id')
@@ -150,6 +162,25 @@ class FinancialSummaryService
                 'balance' => $net,
             ];
         })->keyBy('code');
+    }
+
+    /**
+     * Accept either [start, end] or [[start, end], ...] and always return the
+     * list form, so the query builder only has one shape to deal with.
+     *
+     * @param  array{0: Carbon, 1: Carbon}|array<int, array{0: Carbon, 1: Carbon}>  $ranges
+     * @return array<int, array{0: Carbon, 1: Carbon}>
+     */
+    protected function normaliseRanges(array $ranges): array
+    {
+        if (isset($ranges[0]) && $ranges[0] instanceof Carbon) {
+            return [$ranges];
+        }
+
+        return array_values(array_filter(
+            $ranges,
+            fn ($range) => is_array($range) && count($range) === 2,
+        ));
     }
 
     protected function round(float $value): float

@@ -131,6 +131,12 @@ class CatalogSeeder extends Seeder
         ];
 
         foreach ($products as $product) {
+            // Once a medical supply or antiseptic has moved to the drugs side,
+            // re-seeding must not recreate it as a product.
+            if (Drug::where('sku', $product['sku'])->exists()) {
+                continue;
+            }
+
             $categoryId = $productCategoryIds[$product['category']];
             unset($product['category']);
 

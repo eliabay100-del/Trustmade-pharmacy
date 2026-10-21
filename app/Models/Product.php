@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPackingLevels;
 use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,11 +10,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    use LogsActivity;
+    use HasPackingLevels, LogsActivity;
 
     protected $fillable = [
         'name', 'sku', 'category_id', 'brand', 'description',
         'purchase_price', 'selling_price', 'minimum_stock', 'active',
+        'unit_of_measure', 'units_per_strip', 'strips_per_pack',
+        'unit_top', 'unit_middle', 'unit_base',
+        'top_holds', 'middle_holds', 'units_per_top',
+        'sell_top', 'sell_middle', 'sell_base',
     ];
 
     protected $casts = [
@@ -21,7 +26,39 @@ class Product extends Model
         'selling_price' => 'decimal:2',
         'minimum_stock' => 'decimal:2',
         'active' => 'boolean',
+        'units_per_strip' => 'integer',
+        'strips_per_pack' => 'integer',
+        'top_holds' => 'integer',
+        'middle_holds' => 'integer',
+        'units_per_top' => 'integer',
+        'sell_top' => 'boolean',
+        'sell_middle' => 'boolean',
+        'sell_base' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Product $product) {
+            // A product that has not been described yet is one piece sold
+            // whole, which is what every product was before packing existed.
+            if (! $product->unit_top) {
+                $product->unit_top = 'piece';
+                $product->unit_base = 'piece';
+                $product->unit_middle = null;
+                $product->top_holds = null;
+                $product->middle_holds = null;
+                $product->sell_top = true;
+                $product->sell_middle = false;
+                $product->sell_base = true;
+            }
+
+            $product->normalisePacking();
+            $product->mirrorLegacyPackingColumns();
+
+            // Derived either way, so the low-stock queries can multiply in SQL.
+            $product->units_per_top = $product->unitsPerTop();
+        });
+    }
 
     public function category(): BelongsTo
     {
@@ -35,7 +72,13 @@ class Product extends Model
 
     public function getCurrentStockAttribute(): int
     {
-        return (int) $this->purchaseBatches()->sum('quantity_remaining');
+        // Same rule as drugs: expired stock is not sellable stock, so it does
+        // not count towards the product's on-hand figure or its minimum.
+        return (int) $this->purchaseBatches()
+            ->where(fn ($query) => $query
+                ->whereNull('expiry_date')
+                ->orWhere('expiry_date', '>=', now()->toDateString()))
+            ->sum('quantity_remaining');
     }
 
     public function getMinimumStockLevelAttribute(): mixed
@@ -43,10 +86,12 @@ class Product extends Model
         return $this->minimum_stock;
     }
 
-    public function baseUnitLabel(): string { return 'unit'; }
-    public function unitsPerStrip(): int { return 1; }
-    public function unitsPerPack(): int { return 1; }
-    public function toBaseQuantity(int $qty, string $unit): int { return $qty; }
-    public function baseUnitsPer(string $unit): int { return 1; }
-    public function pricePerBase(float $price, string $unit): float { return $price; }
+    /**
+     * Products call the column minimum_stock rather than minimum_stock_level,
+     * but the packing trait compares in the same base units for both.
+     */
+    public function minimumInBaseUnits(): float
+    {
+        return (float) $this->minimum_stock * (float) $this->unitsPerTop();
+    }
 }

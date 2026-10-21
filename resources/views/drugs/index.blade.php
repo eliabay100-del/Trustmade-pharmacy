@@ -9,8 +9,14 @@
 <form method="GET" class="bg-white rounded-xl border border-gray-100 p-4 mb-4 flex flex-wrap gap-3">
     <input name="q" value="{{ request('q') }}" placeholder="Search drugs" class="flex-1 min-w-[220px] border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
     <select name="category_id" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm"><option value="">All categories</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected(request('category_id') == $category->id)>{{ $category->name }}</option>@endforeach</select>
+    <select name="kind" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
+        <option value="">All types</option>
+        @foreach(\App\Models\Drug::KINDS as $value => $label)
+            <option value="{{ $value }}" @selected(request('kind') === $value)>{{ $label }}</option>
+        @endforeach
+    </select>
     <button class="bg-[#10253b] text-white rounded-lg px-4 py-2.5 text-sm font-medium">Search</button>
-    @if(request()->filled('q') || request()->filled('category_id'))<a href="{{ route('drugs.index') }}" class="rounded-lg px-4 py-2.5 text-sm text-[#64748b] hover:bg-gray-100">Clear</a>@endif
+    @if(request()->filled('q') || request()->filled('category_id') || request()->filled('kind'))<a href="{{ route('drugs.index') }}" class="rounded-lg px-4 py-2.5 text-sm text-[#64748b] hover:bg-gray-100">Clear</a>@endif
 </form>
 
 <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden overflow-x-auto">
@@ -18,6 +24,7 @@
         <thead class="bg-gray-50/50">
             <tr>
                 <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Name</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Type</th>
                 <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Generic Name</th>
                 <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Strength</th>
                 <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Category</th>
@@ -30,6 +37,16 @@
             @forelse($drugs as $drug)
                 <tr class="hover:bg-gray-50/50">
                     <td class="px-5 py-3.5 text-sm font-medium text-[#1E2530]">{{ $drug->name }}</td>
+                    <td class="px-5 py-3.5 text-sm">
+                        <span class="text-xs font-semibold px-2 py-1 rounded-full {{ match($drug->kind) {
+                            'medical_supply' => 'bg-blue-100 text-blue-700',
+                            'supplement' => 'bg-emerald-100 text-emerald-700',
+                            'infant_formula' => 'bg-amber-100 text-amber-700',
+                            default => 'bg-purple-100 text-purple-700',
+                        } }}">
+                            {{ \App\Models\Drug::KINDS[$drug->kind] ?? 'Medicine' }}
+                        </span>
+                    </td>
                     <td class="px-5 py-3.5 text-sm text-[#64748b]">{{ $drug->generic_name ?? '—' }}</td>
                     <td class="px-5 py-3.5 text-sm text-[#64748b]">{{ $drug->strength ?? '—' }}</td>
                     <td class="px-5 py-3.5 text-sm">

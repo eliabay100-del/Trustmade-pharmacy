@@ -33,6 +33,8 @@
             </div>
         </div>
 
+        @include('drugs.partials.identity', ['drug' => $drug])
+
         <div>
             <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Category</label>
             <select name="category_id" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30" required>

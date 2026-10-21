@@ -109,6 +109,12 @@ class DashboardController extends Controller
                 DB::table('drugs as d')
                     ->leftJoin('purchase_batches as pb', function ($join) use ($branchId) {
                         $join->on('d.id', '=', 'pb.drug_id');
+                        // Expired stock cannot be sold, so it must not count
+                        // towards the minimum. This keeps the card equal to
+                        // the Alerts list, which applies the same rule.
+                        $join->where(fn ($q) => $q
+                            ->whereNull('pb.expiry_date')
+                            ->orWhere('pb.expiry_date', '>=', Carbon::today()->toDateString()));
                         if ($branchId) {
                             $join->where('pb.branch_id', $branchId);
                         }
@@ -136,18 +142,27 @@ class DashboardController extends Controller
                 ->sum('total_amount');
 
             $totalProducts = $scope(DB::table('purchase_batches'))
-                ->whereNotNull('product_id')->where('quantity_remaining', '>', 0)->distinct()->count('product_id');
+                ->whereNotNull('product_id')
+                ->where('quantity_remaining', '>', 0)
+                ->where(fn ($query) => $query
+                    ->whereNull('expiry_date')
+                    ->orWhere('expiry_date', '>=', Carbon::today()))
+                ->distinct()
+                ->count('product_id');
             $productLowStockCount = DB::query()->fromSub(
                 DB::table('products as p')
                     ->leftJoin('purchase_batches as pb', function ($join) use ($branchId) {
                         $join->on('p.id', '=', 'pb.product_id');
+                        $join->where(fn ($q) => $q
+                            ->whereNull('pb.expiry_date')
+                            ->orWhere('pb.expiry_date', '>=', Carbon::today()->toDateString()));
                         if ($branchId) {
                             $join->where('pb.branch_id', $branchId);
                         }
                     })
                     ->select('p.id')
-                    ->groupBy('p.id', 'p.minimum_stock')
-                    ->havingRaw('COALESCE(SUM(pb.quantity_remaining), 0) <= p.minimum_stock'),
+                    ->groupBy('p.id', 'p.minimum_stock', 'p.units_per_top')
+                    ->havingRaw('COALESCE(SUM(pb.quantity_remaining), 0) <= p.minimum_stock * p.units_per_top'),
                 'low_stock_products'
             )->count();
             $lowStockCount += $productLowStockCount;

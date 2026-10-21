@@ -71,7 +71,11 @@ param(
     # Run this seeder once on the live database from the maintenance page.
     # Used for one-time data imports (a catalogue from paper invoices) that
     # must not be a migration: migrations run in every test database too.
-    [string] $Seed
+    [string] $Seed,
+
+    # Move medical supplies, vitamins and infant formula from the Products
+    # side to the Drugs side on the live database. Idempotent.
+    [switch] $MoveCatalogue
 )
 
 $ErrorActionPreference = 'Stop'
@@ -297,7 +301,7 @@ foreach ($file in ($deploy | Sort-Object)) {
 # a command.
 $maintenanceFiles = @()
 
-$needsMaintenance = $Maintenance -or $Seed -or ($deploy | Where-Object { $_ -match '^database/migrations/' })
+$needsMaintenance = $Maintenance -or $Seed -or $MoveCatalogue -or ($deploy | Where-Object { $_ -match '^database/migrations/' })
 
 if ($needsMaintenance) {
     Write-Host ''
@@ -310,6 +314,7 @@ if ($needsMaintenance) {
     $body = $body.Replace('__TOKEN__', $token)
     $body = $body.Replace('__RUN_MIGRATIONS__', $(if ($deploy | Where-Object { $_ -match '^database/migrations/' }) { 'true' } else { 'false' }))
     $body = $body.Replace('__SEED_CLASS__', $Seed)
+    $body = $body.Replace('__MOVE_CATALOGUE__', $(if ($MoveCatalogue) { 'true' } else { 'false' }))
 
     $stagedMaintenance = Join-Path $Stage 'public\_maintenance.php'
     New-Item -ItemType Directory -Path (Split-Path $stagedMaintenance) -Force | Out-Null

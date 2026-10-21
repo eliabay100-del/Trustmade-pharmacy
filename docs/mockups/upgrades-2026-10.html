@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trustmed — proposed screens</title>
+<style>
+  :root {
+    --brand: #12A594;
+    --brand-dark: #0e8a7d;
+    --ink: #1E2530;
+    --muted: #64748b;
+    --line: #e5e7eb;
+    --page: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 72px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 28px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 9px; background: var(--brand);
+    color: #fff; font-weight: 700; display: grid; place-items: center;
+  }
+  .brand-name { font-weight: 700; letter-spacing: -.01em; }
+  .tag {
+    font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: #b45309; background: #fef3c7; border: 1px solid #fde68a;
+    padding: 5px 10px; border-radius: 999px;
+  }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.02em; }
+  .lede { color: var(--muted); margin: 0 0 34px; max-width: 720px; }
+  section { margin-bottom: 46px; }
+  .section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .num {
+    width: 26px; height: 26px; border-radius: 8px; background: #101B2D; color: #fff;
+    font-size: 12px; font-weight: 700; display: grid; place-items: center; flex: 0 0 auto;
+  }
+  h2 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
+  .section-note { color: var(--muted); margin: 0 0 16px 38px; max-width: 760px; }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16,27,45,.04);
+  }
+  .pad { padding: 18px 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .field label {
+    display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+  }
+  select, input[type=text], input[type=number] {
+    border: 1px solid #dbe2e8; border-radius: 8px; padding: 9px 11px;
+    font: inherit; color: var(--ink); background: #fff; min-height: 42px;
+  }
+  select:focus, input:focus { outline: 2px solid rgba(18,165,148,.25); border-color: var(--brand); }
+  .btn {
+    min-height: 42px; padding: 0 16px; border-radius: 8px; border: 0;
+    background: var(--brand); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .months {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px; margin-top: 6px;
+  }
+  .month {
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px;
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none;
+    background: #fff;
+  }
+  .month:hover { border-color: #cbd5e1; }
+  .month input { accent-color: var(--brand); width: 16px; height: 16px; margin: 0; }
+  .month.on { border-color: var(--brand); background: rgba(18,165,148,.07); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .totalbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; margin-top: 14px; padding: 16px 20px;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  }
+  .totalbar .label {
+    font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+  }
+  .totalbar .value { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .totalbar .sub { color: var(--muted); font-size: 12px; }
+  .download {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px;
+    border-radius: 8px; background: #101B2D; color: #fff; font-weight: 600; font-size: 13px;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; padding: 12px 16px; background: #f8fafc;
+    border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  th.r, td.r { text-align: right; }
+  td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  .muted { color: var(--muted); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px;
+    border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .pill.med { background: #e6f7f4; color: #0e8a7d; }
+  .pill.supply { background: #e8f1fd; color: #2563eb; }
+  .pill.supp { background: #fef3e2; color: #b45309; }
+  .pill.formula { background: #f3e8ff; color: #7e22ce; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: #fff; font-weight: 600; font-size: 13px; color: var(--muted); cursor: pointer;
+  }
+  .chip.on { background: rgba(18,165,148,.1); border-color: rgba(18,165,148,.35); color: var(--brand-dark); }
+  .pack {
+    display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: stretch;
+    gap: 0; margin: 14px 0 6px;
+  }
+  .level {
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fbfdff;
+  }
+  .level .name { font-weight: 700; margin-bottom: 8px; }
+  .level .sell { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .level .sell input { accent-color: var(--brand); width: 15px; height: 15px; margin: 0; }
+  .arrow { display: grid; place-items: center; color: #94a3b8; font-size: 18px; }
+  .inline { display: flex; gap: 8px; align-items: center; }
+  .inline input[type=number] { width: 82px; }
+  .pricebox {
+    margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #f8fafc;
+    border: 1px dashed #cbd5e1; display: flex; flex-wrap: wrap; gap: 22px;
+  }
+  .pricebox b { font-size: 15px; }
+  .pricebox .k { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .example-title { font-weight: 700; margin: 18px 0 4px; }
+  .example-title span { font-weight: 400; color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 860px) {
+    .months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .two { grid-template-columns: 1fr; }
+    .pack { grid-template-columns: 1fr; }
+    .arrow { transform: rotate(90deg); padding: 4px 0; }
+  }
+  .footer {
+    margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 12px;
+  }
+  .note {
+    background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+    border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">T</div>
+      <div>
+        <div class="brand-name">TRUSTMED PHARMACY</div>
+        <div class="muted" style="font-size:12px">Proposed screens for approval</div>
+      </div>
+    </div>
+    <span class="tag">Mockup · not live</span>
+  </div>
+
+  <h1>Three upgrades</h1>
+  <p class="lede">Reports with ticked months, the same packing levels on products, and a Type label that keeps medical supplies from being mistaken for medicines.</p>
+
+  <!-- ============================================================ -->
+  <section>
+    <div class="section-head"><span class="num">1</span><h2>Reports — tick the months</h2></div>
+    <p class="section-note">Tick any months. The report adds them together into one total. Nothing ticked means the whole year.</p>
+
+    <div class="card pad">
+      <div class="row" style="justify-content:space-between">
+        <div style="flex:1 1 640px">
+          <label style="display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Months</label>
+          <div class="months">
+            <label class="month"><input type="checkbox" checked> January</label>
+            <label class="month"><input type="checkbox"> February</label>
+            <label class="month on"><input type="checkbox" checked> March</label>
+            <label class="month on"><input type="checkbox" checked> April</label>
+            <label class="month"><input type="checkbox"> May</label>
+            <label class="month"><input type="checkbox"> June</label>
+            <label class="month"><input type="checkbox"> July</label>
+            <label class="month"><input type="checkbox"> August</label>
+            <label class="month"><input type="checkbox"> September</label>
+            <label class="month"><input type="checkbox"> October</label>
+            <label class="month"><input type="checkbox"> November</label>
+            <label class="month"><input type="checkbox"> December</label>
+          </div>
+        </div>
+        <div class="field" style="width:140px">
+          <label>Year</label>
+          <select style="width:100%">
+            <option>2026</option>
+            <option>2025</option>
+            <option>2024</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn">Filter</button>
+          <button class="btn ghost">Clear</button>
+        </div>
+      </div>
+      <p class="hint">Selected: <b>January, March and April 2026</b> · 3 months · this filter applies to the statement and to the list below.</p>
+    </div>
+
+    <div class="totalbar">
+      <div>
+        <div class="label">Total Sales · January, March and April 2026</div>
+        <div class="value">ETB 184,650.00</div>
+        <div class="sub">128 transactions in the selected months</div>
+      </div>
+      <a class="download" href="#">⤓ Download 3 workbooks (ZIP)</a>
+    </div>
+
+    <div class="card" style="margin-top:14px;overflow:hidden">
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Customer</th><th>Item</th><th class="r">Qty</th><th class="r">Amount</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>12 Jan 2026</td><td>Walk-in</td><td>Valcodin 5/160</td><td class="r">2 packs</td><td class="r">ETB 2,530.00</td></tr>
+          <tr><td>28 Jan 2026</td><td>Abebe K.</td><td>Amoxicillin 250mg/5ml</td><td class="r">1 bottle</td><td class="r">ETB 310.00</td></tr>
+          <tr><td>03 Mar 2026</td><td>Walk-in</td><td>Metformin 500mg</td><td class="r">30 tablets</td><td class="r">ETB 180.00</td></tr>
+          <tr><td>19 Mar 2026</td><td>Sara M.</td><td>Infant Formula 400g</td><td class="r">1 tin</td><td class="r">ETB 1,450.00</td></tr>
+          <tr><td>07 Apr 2026</td><td>Walk-in</td><td>Disposable Syringe 20ml</td><td class="r">5 pieces</td><td class="r">ETB 125.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">Inventory stays a current-stock snapshot, so this month filter is not shown on the Inventory report.</p>
+  </section>
+
+  <!-- ============================================================ -->
+  <section>
+    <div class="section-head"><span class="num">2</span><h2>Products — the same packing levels as medicines</h2></div>
+    <p class="section-note">The block is the same one already approved for drugs. Purchase in any level, sell only the ticked ones, one price per batch divided downwards, minimum stock counted in the biggest unit.</p>
+
+    <div class="card pad">
+      <div class="row">
+        <div class="field" style="flex:1 1 260px"><label>Product name</label><input type="text" value="Toothbrush, adult" style="width:100%"></div>
+        <div class="field" style="width:150px"><label>SKU</label><input type="text" value="HY-TBR-ADU" style="width:100%"></div>
+        <div class="field" style="width:200px"><label>Category</label><select style="width:100%"><option>Hygiene Products</option><option>Cosmetics</option></select></div>
+      </div>
+
+      <div class="example-title">How is it packed? <span>— biggest unit first</span></div>
+
+      <div class="pack">
+        <div class="level">
+          <div class="name">Box</div>
+          <div class="inline">
+            <span class="muted">holds</span>
+            <input type="number" value="24">
+            <span class="muted">packs</span>
+          </div>
+          <label class="sell"><input type="checkbox" checked> Sell by the box</label>
+        </div>
+        <div class="arrow">→</div>
+        <div class="level">
+          <div class="name">Pack</div>
+          <div class="inline">
+            <span class="muted">holds</span>
+            <input type="number" value="12">
+            <span class="muted">pieces</span>
+          </div>
+          <label class="sell"><input type="checkbox" checked> Sell by the pack</label>
+        </div>
+        <div class="arrow">→</div>
+        <div class="level">
+          <div class="name">Piece</div>
+          <div class="inline"><span class="muted">the smallest unit — one toothbrush</span></div>
+          <label class="sell"><input type="checkbox" checked> Sell by the piece</label>
+        </div>
+      </div>
+
+      <div class="pricebox">
+        <div><div class="k">Price per box</div><b>ETB 1,200.00</b></div>
+        <div><div class="k">Per pack (÷24)</div><b>ETB 50.00</b></div>
+        <div><div class="k">Per piece (÷12)</div><b>ETB 4.17</b></div>
+        <div style="margin-left:auto"><div class="k">Minimum stock</div><b>5 boxes</b></div>
+      </div>
+      <p class="hint">One price is entered — the box price. The pack and piece prices are calculated, never typed.</p>
+
+      <div class="example-title" style="margin-top:26px">Second example <span>— a soap that is sold whole or by the bar</span></div>
+      <div class="pack" style="grid-template-columns:1fr 34px 1fr">
+        <div class="level">
+          <div class="name">Pack</div>
+          <div class="inline"><span class="muted">holds</span><input type="number" value="12"><span class="muted">bars</span></div>
+          <label class="sell"><input type="checkbox" checked> Sell by the pack</label>
+        </div>
+        <div class="arrow">→</div>
+        <div class="level">
+          <div class="name">Bar</div>
+          <div class="inline"><span class="muted">the smallest unit — one bar</span></div>
+          <label class="sell"><input type="checkbox" checked> Sell by the bar</label>
+        </div>
+      </div>
+    </div>
+    <p class="hint">Expiry is required on product purchases, as you asked. Products with no inner packing stay one level (e.g. a thermometer).</p>
+  </section>
+
+  <!-- ============================================================ -->
+  <section>
+    <div class="section-head"><span class="num">3</span><h2>Drugs — a Type label so supplies are not mistaken for medicines</h2></div>
+    <p class="section-note">Medical supplies, supplements and infant formula move into the drugs side for tax relief, but they carry their own Type and can be filtered. The till search shows the type too.</p>
+
+    <div class="chips">
+      <span class="chip on">All</span>
+      <span class="chip">Medicines</span>
+      <span class="chip">Medical supplies</span>
+      <span class="chip">Supplements</span>
+      <span class="chip">Infant formula</span>
+    </div>
+
+    <div class="card" style="overflow:hidden">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Type</th><th>Category</th><th>Packing</th><th class="r">Stock</th><th class="r">Minimum</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Valcodin 5mg/160mg</b><div class="muted" style="font-size:12px">Valsartan / Hydrochlorothiazide</div></td>
+            <td><span class="pill med">Medicine</span></td>
+            <td>Cardiovascular</td>
+            <td class="muted">Pack 2×14 → strip → tablet</td>
+            <td class="r">12 packs</td>
+            <td class="r">5 packs</td>
+          </tr>
+          <tr>
+            <td><b>Disposable Syringe 20ml</b><div class="muted" style="font-size:12px">Box of 50</div></td>
+            <td><span class="pill supply">Medical supply</span></td>
+            <td>Medical Supplies</td>
+            <td class="muted">Box 50 → piece</td>
+            <td class="r">3 boxes</td>
+            <td class="r">2 boxes</td>
+          </tr>
+          <tr>
+            <td><b>Kidovit Syrup 200ml</b><div class="muted" style="font-size:12px">Multivitamin</div></td>
+            <td><span class="pill supp">Supplement</span></td>
+            <td>Vitamins and Supplements</td>
+            <td class="muted">Bottle — sold whole</td>
+            <td class="r">8 bottles</td>
+            <td class="r">3 bottles</td>
+          </tr>
+          <tr>
+            <td><b>Infant Formula 400g</b><div class="muted" style="font-size:12px">Stage 1</div></td>
+            <td><span class="pill formula">Infant formula</span></td>
+            <td>Infant Formula</td>
+            <td class="muted">Tin — sold whole</td>
+            <td class="r">6 tins</td>
+            <td class="r">2 tins</td>
+          </tr>
+          <tr>
+            <td><b>Gauze Bandage 12.5cm × 5m</b><div class="muted" style="font-size:12px">Roll</div></td>
+            <td><span class="pill supply">Medical supply</span></td>
+            <td>Medical Supplies</td>
+            <td class="muted">Dozen → roll</td>
+            <td class="r">2 dozen</td>
+            <td class="r">1 dozen</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card pad" style="margin-top:14px;max-width:560px">
+      <div class="muted" style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px">Till search result</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">
+        <div><b>Valcodin 5mg/160mg</b> <span class="pill med" style="margin-left:6px">Medicine</span><div class="muted" style="font-size:12px">Pack · Strip · Tablet</div></div>
+        <div class="muted" style="font-size:12px">ETB 1,265 / pack</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px">
+        <div><b>Disposable Syringe 20ml</b> <span class="pill supply" style="margin-left:6px">Medical supply</span><div class="muted" style="font-size:12px">Box · Piece</div></div>
+        <div class="muted" style="font-size:12px">ETB 500 / box</div>
+      </div>
+    </div>
+
+    <div class="note">Before any record is moved, you get a dry-run list: every product, its stock, batches and sales, and any name that clashes with an existing drug. Nothing is deleted until you approve that list.</div>
+  </section>
+
+  <div class="footer">
+    Mockup only — no application code has been changed. Tell me what to adjust, or approve and I’ll start with the low-stock change.
+  </div>
+</div>
+</body>
+</html>
