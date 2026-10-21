@@ -88,6 +88,7 @@ class CatalogueMoveService
                 'category' => $product->category->name ?? '-',
                 'kind' => $kind,
                 'packing' => $this->describePacking($packing),
+                'sells' => $this->sellDescription($packing, $kind),
                 'minimum' => $this->minimumFor($product, $factor),
                 'stock' => (int) (clone $batches)->sum('quantity_remaining'),
                 'expired' => (int) (clone $batches)
@@ -164,7 +165,7 @@ class CatalogueMoveService
                         'unit_base' => $packing['base'],
                         'sell_top' => true,
                         'sell_middle' => false,
-                        'sell_base' => true,
+                        'sell_base' => $this->sellBaseFor($kind, $packing),
                         'minimum_stock_level' => $this->minimumFor($product, $factor),
                     ]);
 
@@ -324,6 +325,32 @@ class CatalogueMoveService
         }
 
         return $packing['top'] . ' ' . $packing['top_holds'] . ' -> ' . $packing['base'];
+    }
+
+    /**
+     * A sealed pack of capsules, or a tin of formula, is sold whole. Loose
+     * capsules out of a sealed pack are not a sale unit. Medical consumables
+     * (masks, syringes, strips) may be sold either way, so both rungs stay on.
+     */
+    private function sellBaseFor(string $kind, array $packing): bool
+    {
+        if (in_array($kind, ['supplement', 'infant_formula'], true)
+            && $packing['top_holds'] !== null) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function sellDescription(array $packing, string $kind): string
+    {
+        if ($packing['top_holds'] === null) {
+            return $packing['top'];
+        }
+
+        return $this->sellBaseFor($kind, $packing)
+            ? $packing['top'] . ' + ' . $packing['base']
+            : $packing['top'] . ' only';
     }
 
     /**

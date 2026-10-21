@@ -23,7 +23,7 @@ class MoveProductsToDrugs extends Command
         }
 
         $this->table(
-            ['ID', 'Name', 'SKU', 'From category', 'Type', 'Packing', 'Min', 'Stock', 'Expired', 'Batches', 'Sales', 'Clash'],
+            ['ID', 'Name', 'SKU', 'From category', 'Type', 'Packing', 'Sells', 'Min', 'Stock', 'Expired', 'Batches', 'Sales', 'Clash'],
             array_map(fn (array $row) => [
                 $row['id'],
                 $row['name'],
@@ -31,6 +31,7 @@ class MoveProductsToDrugs extends Command
                 $row['category'],
                 $row['kind'],
                 $row['packing'],
+                $row['sells'],
                 $row['minimum'],
                 $row['stock'],
                 $row['expired'],

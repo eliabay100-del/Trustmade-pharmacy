@@ -86,6 +86,7 @@ class CatalogueMoveTest extends TestCase
         $this->assertSame('pack', $mask->topUnitLabel());
         $this->assertSame(50, $mask->unitsPerTop());
         $this->assertSame('piece', $mask->baseUnitLabel());
+        $this->assertSame(['top', 'base'], $mask->sellableUnitKeys());
 
         // A bottle of antiseptic is sold whole.
         $dettol = Drug::where('sku', 'HY-DET-250')->firstOrFail();
@@ -97,6 +98,7 @@ class CatalogueMoveTest extends TestCase
         $this->assertSame('supplement', $revamp->kind);
         $this->assertSame(30, $revamp->unitsPerTop());
         $this->assertSame('capsule', $revamp->baseUnitLabel());
+        $this->assertSame(['top'], $revamp->sellableUnitKeys());
 
         // The empty product categories are gone; the retail ones remain.
         $this->assertDatabaseMissing('product_categories', ['name' => 'Medical Supplies']);
