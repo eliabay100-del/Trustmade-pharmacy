@@ -42,7 +42,7 @@ class SalesSheetExport implements FromCollection, WithTitle, WithHeadings, WithM
     {
         return [
             \Carbon\Carbon::parse($sale->issue_date)->format('Y-m-d'),
-            $sale->purchaseBatch->drug->name ?? '—',
+            $sale->purchaseBatch->drug->name ?? $sale->purchaseBatch->product->name ?? $sale->product->name ?? '—',
             $sale->customer->name ?? 'Walk-in',
             $sale->quantity_issued,
             round($sale->selling_price_per_unit, 2),
@@ -52,7 +52,7 @@ class SalesSheetExport implements FromCollection, WithTitle, WithHeadings, WithM
 
     public function headings(): array
     {
-        return ['Date', 'Drug', 'Customer', 'Quantity', 'Unit Price', 'Total'];
+        return ['Date', 'Item', 'Customer', 'Quantity', 'Unit Price', 'Total'];
     }
 
     public function title(): string

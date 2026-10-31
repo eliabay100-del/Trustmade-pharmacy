@@ -35,7 +35,7 @@
         <table class="w-full text-sm mb-4">
             <thead>
                 <tr class="text-xs text-[#64748b] uppercase tracking-wide">
-                    <th class="text-left pb-2">Drug</th>
+                    <th class="text-left pb-2">Item</th>
                     <th class="text-right pb-2">Qty</th>
                     <th class="text-right pb-2">Unit Price</th>
                     <th class="text-right pb-2">Total</th>
@@ -44,7 +44,7 @@
             <tbody class="divide-y divide-gray-50">
                 @foreach($order->items as $item)
                     <tr>
-                        <td class="py-2 text-[#1E2530]">{{ $item->purchaseBatch->drug->name ?? '—' }}</td>
+                        <td class="py-2 text-[#1E2530]">{{ $item->purchaseBatch->drug->name ?? $item->purchaseBatch->product->name ?? $item->product->name ?? '—' }}</td>
                         <td class="py-2 text-right text-[#64748b]">{{ $item->quantity_issued }}</td>
                         <td class="py-2 text-right text-[#64748b]">${{ number_format($item->selling_price_per_unit, 2) }}</td>
                         <td class="py-2 text-right text-[#1E2530]">${{ number_format($item->total_amount, 2) }}</td>
