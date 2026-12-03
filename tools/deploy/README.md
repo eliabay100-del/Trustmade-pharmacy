@@ -28,10 +28,9 @@ has, by observation:
 So: updates are a ZIP uploaded through the File Manager, and anything that
 needs a command run is done by a token-guarded PHP page that deletes itself.
 
-The one thing that makes the manual upload survivable is that the application
-is deliberately left **uncached** in production — `optimize` is never run, only
-`optimize:clear`. Compiled Blade views recompile on their own when a template
-is newer, so a code or template change takes effect the moment the file lands.
+Every update now carries a one-time maintenance page that clears and rebuilds
+the config, route and view caches after the files land. A code copy alone is not
+enough: the old caches would keep serving the previous routes and templates.
 
 ---
 
@@ -53,7 +52,7 @@ Builds the ZIP that gets uploaded.
 # branding logo, for instance, which lives under storage/
 .\build-update.ps1 -Include storage/app/public/branding/trustmed-logo.png
 
-# Force a maintenance page in even if nothing appears to need one
+# A maintenance page is always included; -Maintenance is kept for compatibility
 .\build-update.ps1 -Maintenance
 
 # Run a one-time data import (a seeder) on live from the maintenance page

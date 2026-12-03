@@ -98,11 +98,23 @@ if (-not $Stage) {
 
 function Invoke-Git {
     param([string[]] $Arguments)
+    # Git writes harmless advice to stderr (e.g. the CRLF notice on Windows).
+    # Under $ErrorActionPreference = 'Stop' PowerShell turns that into a
+    # terminating NativeCommandError, so allow stderr here and judge success
+    # by the exit code instead.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     $result = & git -C $repo @Arguments 2>&1
+    $ErrorActionPreference = $previous
     if ($LASTEXITCODE -ne 0) {
         throw "git $($Arguments -join ' ') failed:`n$result"
     }
-    return @($result | Where-Object { $_ -ne '' })
+
+    # stderr arrives as ErrorRecord objects. Only stdout is a file list, so
+    # drop those records instead of treating a CRLF warning as a filename.
+    return @($result | Where-Object {
+        $_ -ne '' -and $_ -isnot [System.Management.Automation.ErrorRecord]
+    })
 }
 
 # ----------------------------------------------------------------------------
@@ -169,6 +181,7 @@ $neverDeploy = @(
     '^database/database\.sqlite$',
     '^\.',                      # dotfiles at the root: .env, .gitignore, .editorconfig
     '\.md$',
+    '\.zip$',                   # archives never belong inside the web root
     '^phpunit\.xml',
     '^package(-lock)?\.json$',
     '^vite\.config\.js$',
@@ -301,7 +314,11 @@ foreach ($file in ($deploy | Sort-Object)) {
 # a command.
 $maintenanceFiles = @()
 
-$needsMaintenance = $Maintenance -or $Seed -or $MoveCatalogue -or ($deploy | Where-Object { $_ -match '^database/migrations/' })
+# Every upload gets this page, not just the ones with a migration. The caches
+# are built for speed, so a code copy alone would leave the old route and config
+# caches in place and the new files half-active. The page clears and rebuilds
+# them, then checks the install.
+$needsMaintenance = $true
 
 if ($needsMaintenance) {
     Write-Host ''
@@ -336,17 +353,12 @@ if ($needsMaintenance) {
     Write-Host "    https://trustmed.pharmacy.et/_maintenance.php?token=$token" -ForegroundColor Cyan
     Write-Host ''
     if ($Seed) {
-        Write-Host "  It runs the new migrations, seeds $Seed once, clears the" -ForegroundColor White
-        Write-Host '  caches, checks the installation, and then deletes itself.'
+        Write-Host "  It runs the new migrations, seeds $Seed once, then clears and" -ForegroundColor White
+        Write-Host '  rebuilds the caches, checks the installation, and deletes itself.'
     } else {
-        Write-Host '  It runs the new migrations, clears the caches, checks the'
-        Write-Host '  installation, and then deletes itself.'
+        Write-Host '  It runs any new migrations, clears and rebuilds the caches,'
+        Write-Host '  checks the installation, and then deletes itself.'
     }
-} else {
-    Write-Host ''
-    Write-Host '=== 3. no maintenance page needed ==='
-    Write-Host '  No new database migration in this update, and the site is left'
-    Write-Host '  uncached on purpose, so the new files take effect on their own.'
 }
 
 # ----------------------------------------------------------------------------
