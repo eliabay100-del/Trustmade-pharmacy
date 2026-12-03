@@ -139,6 +139,19 @@ if ($failed) {
     $run('optimize');
 }
 
+// The files were copied over a running PHP-FPM. If the host has
+// opcache.validate_timestamps=0 (common on production panels), the workers
+// keep executing the old compiles - including the old compiled Blade views -
+// until the pool restarts. Clearing the opcode cache here makes the files that
+// were just copied take effect on the next request, without a panel restart.
+echo "Clearing the PHP opcode cache:\n";
+echo str_repeat('-', 60) . "\n";
+if (function_exists('opcache_reset')) {
+    echo @opcache_reset() ? "  opcache cleared\n\n" : "  opcache reset was refused\n\n";
+} else {
+    echo "  opcache is not enabled\n\n";
+}
+
 // The application's own health check: database reachable, key not the leaked
 // one, storage writable, no cached files left behind.
 $run('pmas:preflight');
@@ -169,6 +182,14 @@ if ($failed) {
 }
 
 echo "All done. Removing this page.\n";
+
+// The build can drop a public/_version.txt marker into the ZIP so the upload
+// can be checked from outside before this page is run. It has done its job
+// once we get here.
+$marker = __DIR__ . '/_version.txt';
+if (is_file($marker)) {
+    @unlink($marker);
+}
 
 if (@unlink(__FILE__)) {
     echo "It has deleted itself.\n";
