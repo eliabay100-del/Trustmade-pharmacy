@@ -18,9 +18,9 @@
 {{-- Wide enough that the item dropdown can show the full name plus its
      dispensing marker ("#1 · 40 left") without truncating. --}}
 <div class="max-w-5xl mx-auto">
-    <h1 class="text-2xl font-bold text-[#1E2530] mb-1">New Sale</h1>
+    <h1 class="text-2xl font-bold text-[#16231F] mb-1">New Sale</h1>
 
-    <p class="text-sm text-[#64748b] mb-6">
+    <p class="text-sm text-[#6D7D77] mb-6">
         Add drugs or products to the cart, then check out as a single sale.
     </p>
 
@@ -33,7 +33,7 @@
 
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
 
-            <label class="block text-sm font-medium text-[#1E2530] mb-3">
+            <label class="block text-sm font-medium text-[#16231F] mb-3">
                 Cart
             </label>
 
@@ -41,25 +41,25 @@
                 <input id="catalog-search" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                        data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                        placeholder="Search drugs or products by name, strength, or SKU" class="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[var(--brand-primary)]/10">
-                <span id="catalog-search-status" class="pointer-events-none absolute right-3 top-3 text-xs text-[#64748b]"></span>
-                <div id="catalog-results" class="absolute left-0 right-0 top-full z-20 mt-1 hidden max-h-64 overflow-y-auto rounded-xl border border-[#dfe7ed] bg-white p-1 shadow-lg"></div>
+                <span id="catalog-search-status" class="pointer-events-none absolute right-3 top-3 text-xs text-[#6D7D77]"></span>
+                <div id="catalog-results" class="absolute left-0 right-0 top-full z-20 mt-1 hidden max-h-64 overflow-y-auto rounded-xl border border-[#DDE5E1] bg-white p-1 shadow-lg"></div>
             </div>
 
             <!-- Cart column headings -->
             <div class="hidden sm:grid grid-cols-[repeat(14,minmax(0,1fr))] gap-3 mb-2 px-1">
-                <div class="col-span-7 text-xs font-medium text-[#64748b]">
+                <div class="col-span-7 text-xs font-medium text-[#6D7D77]">
                     Item
                 </div>
 
-                <div class="col-span-2 text-xs font-medium text-[#64748b]">
+                <div class="col-span-2 text-xs font-medium text-[#6D7D77]">
                     Unit
                 </div>
 
-                <div class="col-span-2 text-xs font-medium text-[#64748b]">
+                <div class="col-span-2 text-xs font-medium text-[#6D7D77]">
                     Qty
                 </div>
 
-                <div class="col-span-2 text-xs font-medium text-[#64748b]">
+                <div class="col-span-2 text-xs font-medium text-[#6D7D77]">
                     Price
                 </div>
 
@@ -139,7 +139,7 @@
 
             </div>
 
-            <p class="text-xs text-[#64748b] mt-3">
+            <p class="text-xs text-[#6D7D77] mt-3">
                 Qty and price are for the unit you pick — pack, strip or tablet,
                 whichever this drug allows.
                 Stock is deducted in base units.
@@ -174,7 +174,7 @@
 
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
 
-            <label class="block text-sm font-medium text-[#1E2530] mb-2.5">
+            <label class="block text-sm font-medium text-[#16231F] mb-2.5">
                 Customer
             </label>
 
@@ -226,7 +226,7 @@
             >
 
                 <div>
-                    <label class="block text-xs font-medium text-[#64748b] mb-1">
+                    <label class="block text-xs font-medium text-[#6D7D77] mb-1">
                         Name
                     </label>
 
@@ -241,7 +241,7 @@
 
 
                 <div>
-                    <label class="block text-xs font-medium text-[#64748b] mb-1">
+                    <label class="block text-xs font-medium text-[#6D7D77] mb-1">
                         Phone
                     </label>
 
@@ -277,7 +277,7 @@
 
                     <div>
 
-                        <label class="block text-xs font-medium text-[#64748b] mb-1">
+                        <label class="block text-xs font-medium text-[#6D7D77] mb-1">
                             Remind every (days)
                         </label>
 
@@ -293,7 +293,7 @@
 
                     <div>
 
-                        <label class="block text-xs font-medium text-[#64748b] mb-1">
+                        <label class="block text-xs font-medium text-[#6D7D77] mb-1">
                             Note (optional)
                         </label>
 
@@ -357,17 +357,17 @@
 
             <div class="flex justify-between items-baseline mb-2.5">
 
-                <label class="block text-sm font-medium text-[#1E2530]">
+                <label class="block text-sm font-medium text-[#16231F]">
                     Payment
                 </label>
 
-                <p class="text-sm text-[#64748b]">
+                <p class="text-sm text-[#6D7D77]">
 
                     Cart total:
 
                     <span
                         id="cart-total"
-                        class="font-semibold text-[#1E2530]"
+                        class="font-semibold text-[#16231F]"
                     >
                         0.00
                     </span>
@@ -377,7 +377,7 @@
             </div>
 
 
-            <p class="text-xs text-[#64748b] mb-3">
+            <p class="text-xs text-[#6D7D77] mb-3">
                 One method for a normal sale, or add another row to split
                 (must sum to the cart total).
             </p>
@@ -394,7 +394,7 @@
 
                     <div class="sm:col-span-5">
 
-                        <label class="block text-xs text-[#64748b] mb-1">
+                        <label class="block text-xs text-[#6D7D77] mb-1">
                             Payment method
                         </label>
 
@@ -422,7 +422,7 @@
 
                     <div class="sm:col-span-3">
 
-                        <label class="block text-xs text-[#64748b] mb-1">
+                        <label class="block text-xs text-[#6D7D77] mb-1">
                             Amount
                         </label>
 
@@ -441,7 +441,7 @@
 
                     <div class="sm:col-span-3 transaction-ref-field hidden">
 
-                        <label class="block text-xs text-[#64748b] mb-1">
+                        <label class="block text-xs text-[#6D7D77] mb-1">
                             Transaction ref
                         </label>
 
@@ -490,7 +490,7 @@
 
             <a
                 href="{{ route('dispense.index') }}"
-                class="text-[#64748b] hover:text-[#1E2530] text-sm py-2.5 px-4"
+                class="text-[#6D7D77] hover:text-[#16231F] text-sm py-2.5 px-4"
             >
                 Cancel
             </a>
@@ -705,7 +705,7 @@
         items.slice(0, 8).forEach(function (item) {
             const result = document.createElement('button');
             result.type = 'button';
-            result.className = 'block w-full rounded-lg px-3 py-2 text-left text-sm text-[#182230] hover:bg-[#e7f7f4]';
+            result.className = 'block w-full rounded-lg px-3 py-2 text-left text-sm text-[#16231F] hover:bg-[#E5F4EE]';
 
             // textContent, never innerHTML: item names come from the catalogue
             // and a name like "<script>" must not become markup.
@@ -715,14 +715,14 @@
 
             if (item.marker) {
                 const marker = document.createElement('span');
-                marker.className = 'ml-2 text-xs text-[#64748b]';
+                marker.className = 'ml-2 text-xs text-[#6D7D77]';
                 marker.textContent = item.marker;
                 result.appendChild(marker);
             }
 
             if (item.price !== null && item.price !== undefined) {
                 const price = document.createElement('span');
-                price.className = 'float-right text-xs text-[#64748b]';
+                price.className = 'float-right text-xs text-[#6D7D77]';
                 // The locked price is per base unit, so say which one. A box
                 // of 100 tablets at 6.00 a tablet must not read as 6.00 a box.
                 const smallest = (item.levels && item.levels.length)
@@ -1340,7 +1340,7 @@
 
                 <div class="sm:col-span-5">
 
-                    <label class="block text-xs text-[#64748b] mb-1">
+                    <label class="block text-xs text-[#6D7D77] mb-1">
                         Payment method
                     </label>
 
@@ -1358,7 +1358,7 @@
 
                 <div class="sm:col-span-3">
 
-                    <label class="block text-xs text-[#64748b] mb-1">
+                    <label class="block text-xs text-[#6D7D77] mb-1">
                         Amount
                     </label>
 
@@ -1378,7 +1378,7 @@
 
                 <div class="sm:col-span-3 transaction-ref-field hidden">
 
-                    <label class="block text-xs text-[#64748b] mb-1">
+                    <label class="block text-xs text-[#6D7D77] mb-1">
                         Transaction ref
                     </label>
 

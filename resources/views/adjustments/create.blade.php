@@ -2,14 +2,14 @@
 
 @section('content')
 <div class="max-w-lg mx-auto">
-    <h1 class="text-2xl font-bold text-[#1E2530] mb-1">Write off stock</h1>
-    <p class="text-sm text-[#64748b] mb-6">Removes units from a specific batch, posts shrinkage at cost, and writes the activity log.</p>
+    <h1 class="text-2xl font-bold text-[#16231F] mb-1">Write off stock</h1>
+    <p class="text-sm text-[#6D7D77] mb-6">Removes units from a specific batch, posts shrinkage at cost, and writes the activity log.</p>
 
     <form method="POST" action="{{ route('adjustments.store') }}" autocomplete="off" data-form-type="other" class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-4">
         @csrf
 
         <div>
-            <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Batch</label>
+            <label class="block text-sm font-medium text-[#16231F] mb-1.5">Batch</label>
             <select name="purchase_batch_id" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
                 <option value="">-- Select batch --</option>
                 @foreach($batches as $batch)
@@ -34,19 +34,19 @@
 
         <div class="grid grid-cols-2 gap-4">
             <div>
-                <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Quantity to write off</label>
+                <label class="block text-sm font-medium text-[#16231F] mb-1.5">Quantity to write off</label>
                 <input type="number" min="1" name="quantity" value="{{ old('quantity') }}"
                        class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
             </div>
             <div>
-                <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Unit</label>
+                <label class="block text-sm font-medium text-[#16231F] mb-1.5">Unit</label>
                 <select name="quantity_unit" id="adjust-unit" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required></select>
             </div>
         </div>
-        <p id="adjust-unit-hint" class="text-xs text-[#64748b] -mt-2">Remaining stock on the batch is shown in base units.</p>
+        <p id="adjust-unit-hint" class="text-xs text-[#6D7D77] -mt-2">Remaining stock on the batch is shown in base units.</p>
 
         <div>
-            <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Reason</label>
+            <label class="block text-sm font-medium text-[#16231F] mb-1.5">Reason</label>
             <select name="reason" id="reason-select" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
                 <option value="">-- Select reason --</option>
                 @foreach($reasons as $value => $label)
@@ -56,7 +56,7 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Notes <span id="notes-required" class="hidden text-red-600"> (required)</span></label>
+            <label class="block text-sm font-medium text-[#16231F] mb-1.5">Notes <span id="notes-required" class="hidden text-red-600"> (required)</span></label>
             <input type="text" name="notes" id="notes-input" value="{{ old('notes') }}" maxlength="255"
                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                    data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
@@ -68,7 +68,7 @@
             <button type="submit" class="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-dark)] text-white font-medium text-sm py-2.5 px-5 rounded-lg transition-colors">
                 Confirm write-off
             </button>
-            <a href="{{ route('adjustments.index') }}" class="text-[#64748b] hover:text-[#1E2530] text-sm py-2.5 px-4">Cancel</a>
+            <a href="{{ route('adjustments.index') }}" class="text-[#6D7D77] hover:text-[#16231F] text-sm py-2.5 px-4">Cancel</a>
         </div>
     </form>
 </div>

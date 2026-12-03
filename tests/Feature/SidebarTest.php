@@ -244,7 +244,7 @@ class SidebarTest extends TestCase
                 'expanded' => $toggle->getAttribute('aria-expanded'),
                 'hidden' => $items->hasAttribute('hidden'),
                 'links' => $xpath->query('.//a', $section)->length,
-                'badge' => trim($xpath->query('.//span[contains(@class,"bg-red-500")]', $toggle)->item(0)?->textContent ?? ''),
+                'badge' => trim($xpath->query('.//*[@data-nav-badge]', $toggle)->item(0)?->textContent ?? ''),
             ];
         }
 

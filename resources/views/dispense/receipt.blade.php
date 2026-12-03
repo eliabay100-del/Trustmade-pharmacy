@@ -23,8 +23,8 @@
         * { box-sizing: border-box; }
         body {
             margin: 0;
-            background: #F5F7FA;
-            color: #1E2530;
+            background: #F4F6F5;
+            color: #16231F;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
         .toolbar {
@@ -44,7 +44,7 @@
             text-decoration: none;
         }
         .btn-print { background: var(--brand-primary); color: #fff; }
-        .btn-ghost { background: #fff; color: #1E2530; border: 1px solid #e5e7eb; }
+        .btn-ghost { background: #fff; color: #16231F; border: 1px solid #DDE5E1; }
         .receipt {
             width: 80mm;
             margin: 0 auto 24px;
@@ -54,9 +54,9 @@
         }
         .center { text-align: center; }
         .name { font-size: 16px; font-weight: 700; }
-        .muted { color: #64748b; font-size: 11px; }
-        .fine { color: #64748b; font-size: 10px; }
-        hr { border: 0; border-top: 1px dashed #d1d5db; margin: 8px 0; }
+        .muted { color: #6D7D77; font-size: 11px; }
+        .fine { color: #6D7D77; font-size: 10px; }
+        hr { border: 0; border-top: 1px dashed #C9D4CE; margin: 8px 0; }
         table { width: 100%; border-collapse: collapse; font-size: 12px; }
         td { padding: 2px 0; vertical-align: top; }
         .right { text-align: right; white-space: nowrap; }

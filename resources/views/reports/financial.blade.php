@@ -2,14 +2,14 @@
 
 @section('content')
 <div class="mb-6">
-    <h1 class="text-2xl font-bold text-[#1E2530]">Financial Report</h1>
-    <p class="text-sm text-[#64748b] mt-1">What the pharmacy earned, what it is owed, and every entry behind those figures.</p>
+    <h1 class="text-2xl font-bold text-[#16231F]">Financial Report</h1>
+    <p class="text-sm text-[#6D7D77] mt-1">What the pharmacy earned, what it is owed, and every entry behind those figures.</p>
 </div>
 
 <div class="flex gap-2 mb-4 text-sm">
-    <a href="{{ route('reports.inventory') }}" class="px-3 py-1.5 rounded-lg font-medium text-[#64748b] hover:bg-gray-100">Inventory</a>
+    <a href="{{ route('reports.inventory') }}" class="px-3 py-1.5 rounded-lg font-medium text-[#6D7D77] hover:bg-gray-100">Inventory</a>
     <a href="{{ route('reports.financial') }}" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--brand-primary)]/10 text-[var(--brand-primary)]">Financial</a>
-    <a href="{{ route('reports.sales') }}" class="px-3 py-1.5 rounded-lg font-medium text-[#64748b] hover:bg-gray-100">Sales</a>
+    <a href="{{ route('reports.sales') }}" class="px-3 py-1.5 rounded-lg font-medium text-[#6D7D77] hover:bg-gray-100">Sales</a>
 </div>
 
 @include('partials.period-filter', [
@@ -23,31 +23,31 @@
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
         <table class="min-w-full divide-y divide-gray-100">
             <thead>
-                <tr class="bg-[#dcfce7]">
-                    <th colspan="2" class="px-5 py-2.5 text-left text-xs font-bold text-[#14532d] uppercase tracking-wide">
+                <tr class="bg-[#E5F4EE]">
+                    <th colspan="2" class="px-5 py-2.5 text-left text-xs font-bold text-[#0A5C47] uppercase tracking-wide">
                         Profit and loss &middot; {{ $period->label() }}
                     </th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
                 <tr>
-                    <td class="px-5 py-3 text-sm text-[#1E2530]">Sales revenue</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono text-[#1E2530]">{{ number_format($profitAndLoss['revenue'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm text-[#16231F]">Sales revenue</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono text-[#16231F]">{{ number_format($profitAndLoss['revenue'], 2) }}</td>
                 </tr>
                 <tr>
-                    <td class="px-5 py-3 text-sm text-[#1E2530]">Cost of goods sold</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono text-[#1E2530]">{{ number_format($profitAndLoss['cogs'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm text-[#16231F]">Cost of goods sold</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono text-[#16231F]">{{ number_format($profitAndLoss['cogs'], 2) }}</td>
                 </tr>
                 <tr class="bg-gray-50/50">
-                    <td class="px-5 py-3 text-sm font-semibold text-[#1E2530]">Gross profit</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono font-semibold {{ $profitAndLoss['gross_profit'] < 0 ? 'text-red-600' : 'text-[#1E2530]' }}">{{ number_format($profitAndLoss['gross_profit'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm font-semibold text-[#16231F]">Gross profit</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono font-semibold {{ $profitAndLoss['gross_profit'] < 0 ? 'text-red-600' : 'text-[#16231F]' }}">{{ number_format($profitAndLoss['gross_profit'], 2) }}</td>
                 </tr>
                 <tr>
-                    <td class="px-5 py-3 text-sm text-[#1E2530]">Operating expenses</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono text-[#1E2530]">{{ number_format($profitAndLoss['operating_expenses'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm text-[#16231F]">Operating expenses</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono text-[#16231F]">{{ number_format($profitAndLoss['operating_expenses'], 2) }}</td>
                 </tr>
                 <tr class="bg-gray-50/50">
-                    <td class="px-5 py-3 text-sm font-bold text-[#1E2530]">Net profit</td>
+                    <td class="px-5 py-3 text-sm font-bold text-[#16231F]">Net profit</td>
                     <td class="px-5 py-3 text-sm text-right font-mono font-bold {{ $profitAndLoss['net_profit'] < 0 ? 'text-red-600' : 'text-emerald-700' }}">{{ number_format($profitAndLoss['net_profit'], 2) }}</td>
                 </tr>
             </tbody>
@@ -59,43 +59,43 @@
         <table class="min-w-full divide-y divide-gray-100">
             <thead>
                 <tr class="bg-gray-100">
-                    <th colspan="2" class="px-5 py-2.5 text-left text-xs font-bold text-[#1E2530] uppercase tracking-wide">
+                    <th colspan="2" class="px-5 py-2.5 text-left text-xs font-bold text-[#16231F] uppercase tracking-wide">
                         Balance sheet &middot; as at {{ \Carbon\Carbon::parse($balanceSheet['as_of'])->format('M d, Y') }}
                     </th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
                 <tr>
-                    <td class="px-5 py-3 text-sm text-[#1E2530]">Cash, Telebirr and bank</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono text-[#1E2530]">{{ number_format($balanceSheet['cash'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm text-[#16231F]">Cash, Telebirr and bank</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono text-[#16231F]">{{ number_format($balanceSheet['cash'], 2) }}</td>
                 </tr>
                 <tr>
-                    <td class="px-5 py-3 text-sm text-[#1E2530]">Accounts receivable</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono text-[#1E2530]">{{ number_format($balanceSheet['receivables'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm text-[#16231F]">Accounts receivable</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono text-[#16231F]">{{ number_format($balanceSheet['receivables'], 2) }}</td>
                 </tr>
                 <tr>
-                    <td class="px-5 py-3 text-sm text-[#1E2530]">Inventory</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono text-[#1E2530]">{{ number_format($balanceSheet['inventory'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm text-[#16231F]">Inventory</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono text-[#16231F]">{{ number_format($balanceSheet['inventory'], 2) }}</td>
                 </tr>
                 <tr class="bg-gray-50/50">
-                    <td class="px-5 py-3 text-sm font-semibold text-[#1E2530]">Total assets</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono font-semibold text-[#1E2530]">{{ number_format($balanceSheet['total_assets'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm font-semibold text-[#16231F]">Total assets</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono font-semibold text-[#16231F]">{{ number_format($balanceSheet['total_assets'], 2) }}</td>
                 </tr>
                 <tr>
-                    <td class="px-5 py-3 text-sm text-[#1E2530]">Accounts payable <span class="text-[#64748b]">(owed to suppliers)</span></td>
-                    <td class="px-5 py-3 text-sm text-right font-mono text-[#1E2530]">{{ number_format($balanceSheet['payables'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm text-[#16231F]">Accounts payable <span class="text-[#6D7D77]">(owed to suppliers)</span></td>
+                    <td class="px-5 py-3 text-sm text-right font-mono text-[#16231F]">{{ number_format($balanceSheet['payables'], 2) }}</td>
                 </tr>
                 <tr>
-                    <td class="px-5 py-3 text-sm text-[#1E2530]">Owner equity</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono text-[#1E2530]">{{ number_format($balanceSheet['equity'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm text-[#16231F]">Owner equity</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono text-[#16231F]">{{ number_format($balanceSheet['equity'], 2) }}</td>
                 </tr>
                 <tr>
-                    <td class="px-5 py-3 text-sm text-[#1E2530]">Profit kept in the business</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono text-[#1E2530]">{{ number_format($balanceSheet['retained_profit'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm text-[#16231F]">Profit kept in the business</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono text-[#16231F]">{{ number_format($balanceSheet['retained_profit'], 2) }}</td>
                 </tr>
                 <tr class="bg-gray-50/50">
-                    <td class="px-5 py-3 text-sm font-semibold text-[#1E2530]">Total liabilities and equity</td>
-                    <td class="px-5 py-3 text-sm text-right font-mono font-semibold text-[#1E2530]">{{ number_format($balanceSheet['total_liabilities_and_equity'], 2) }}</td>
+                    <td class="px-5 py-3 text-sm font-semibold text-[#16231F]">Total liabilities and equity</td>
+                    <td class="px-5 py-3 text-sm text-right font-mono font-semibold text-[#16231F]">{{ number_format($balanceSheet['total_liabilities_and_equity'], 2) }}</td>
                 </tr>
             </tbody>
         </table>
@@ -118,14 +118,14 @@
 <details class="group bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
     <summary class="flex items-center justify-between gap-3 px-5 py-4 cursor-pointer min-h-[44px] hover:bg-gray-50/50">
         <span>
-            <span class="block text-sm font-semibold text-[#1E2530]">Debit and credit list</span>
-            <span class="block text-xs text-[#64748b] mt-0.5">
+            <span class="block text-sm font-semibold text-[#16231F]">Debit and credit list</span>
+            <span class="block text-xs text-[#6D7D77] mt-0.5">
                 {{ number_format((int) $totals->entries) }} voucher{{ (int) $totals->entries === 1 ? '' : 's' }}
                 &middot; {{ $period->label() }}
                 &middot; ETB {{ number_format((float) $totals->debit, 2) }} debit / ETB {{ number_format((float) $totals->credit, 2) }} credit
             </span>
         </span>
-        <svg class="w-5 h-5 text-[#64748b] shrink-0 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg class="w-5 h-5 text-[#6D7D77] shrink-0 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
     </summary>
@@ -134,31 +134,31 @@
         <table class="min-w-full divide-y divide-gray-100">
             <thead class="bg-gray-50/50">
                 <tr>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Voucher #</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Date</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Description</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Source</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-[#64748b] uppercase tracking-wide">Debit</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-[#64748b] uppercase tracking-wide">Credit</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Voucher #</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Date</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Description</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Source</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Debit</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Credit</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-50">
                 @forelse($entries as $entry)
                     <tr class="hover:bg-gray-50/50">
-                        <td class="px-5 py-3.5 text-sm font-mono text-[#64748b]">{{ $entry->voucher_number }}</td>
-                        <td class="px-5 py-3.5 text-sm text-[#64748b]">{{ \Carbon\Carbon::parse($entry->date)->format('M d, Y') }}</td>
-                        <td class="px-5 py-3.5 text-sm text-[#1E2530]">{{ $entry->description }}</td>
+                        <td class="px-5 py-3.5 text-sm font-mono text-[#6D7D77]">{{ $entry->voucher_number }}</td>
+                        <td class="px-5 py-3.5 text-sm text-[#6D7D77]">{{ \Carbon\Carbon::parse($entry->date)->format('M d, Y') }}</td>
+                        <td class="px-5 py-3.5 text-sm text-[#16231F]">{{ $entry->description }}</td>
                         <td class="px-5 py-3.5 text-sm">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-[#64748b]">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-[#6D7D77]">
                                 {{ ucfirst($entry->reference_type ?? 'manual') }}
                             </span>
                         </td>
-                        <td class="px-5 py-3.5 text-sm text-right font-mono text-[#1E2530]">{{ number_format($entry->total_debit, 2) }}</td>
-                        <td class="px-5 py-3.5 text-sm text-right font-mono text-[#1E2530]">{{ number_format($entry->total_credit, 2) }}</td>
+                        <td class="px-5 py-3.5 text-sm text-right font-mono text-[#16231F]">{{ number_format($entry->total_debit, 2) }}</td>
+                        <td class="px-5 py-3.5 text-sm text-right font-mono text-[#16231F]">{{ number_format($entry->total_credit, 2) }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-5 py-12 text-center text-sm text-[#64748b]">No journal entries for this period.</td>
+                        <td colspan="6" class="px-5 py-12 text-center text-sm text-[#6D7D77]">No journal entries for this period.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -175,10 +175,10 @@
 <details open class="group bg-white rounded-xl border border-gray-100 shadow-sm mt-4 overflow-hidden">
     <summary class="flex items-center justify-between gap-3 px-5 py-4 cursor-pointer min-h-[44px] hover:bg-gray-50/50">
         <span>
-            <span class="block text-sm font-semibold text-[#1E2530]">What these terms mean</span>
-            <span class="block text-xs text-[#64748b] mt-0.5">Every line above, in plain words</span>
+            <span class="block text-sm font-semibold text-[#16231F]">What these terms mean</span>
+            <span class="block text-xs text-[#6D7D77] mt-0.5">Every line above, in plain words</span>
         </span>
-        <svg class="w-5 h-5 text-[#64748b] shrink-0 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg class="w-5 h-5 text-[#6D7D77] shrink-0 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
     </summary>
@@ -187,15 +187,15 @@
         <table class="min-w-full divide-y divide-gray-100">
             <thead class="bg-gray-50/50">
                 <tr>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide w-56">Term</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">What it means in TRUSTMED</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide w-56">Term</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">What it means in TRUSTMED</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-50">
                 @foreach($terms as $term)
                     <tr class="hover:bg-gray-50/50">
-                        <td class="px-5 py-3 text-sm font-medium text-[#1E2530] align-top">{{ $term['line'] }}</td>
-                        <td class="px-5 py-3 text-sm text-[#64748b] leading-relaxed">{{ $term['meaning'] }}</td>
+                        <td class="px-5 py-3 text-sm font-medium text-[#16231F] align-top">{{ $term['line'] }}</td>
+                        <td class="px-5 py-3 text-sm text-[#6D7D77] leading-relaxed">{{ $term['meaning'] }}</td>
                     </tr>
                 @endforeach
             </tbody>

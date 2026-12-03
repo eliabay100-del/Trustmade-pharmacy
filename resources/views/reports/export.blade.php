@@ -2,13 +2,13 @@
 
 @section('content')
 <div class="max-w-2xl mx-auto">
-    <h1 class="text-2xl font-bold text-[#1E2530] mb-1">Export Accounting Report</h1>
-    <p class="text-sm text-[#64748b] mb-6">Download an Excel workbook for each ticked month — sales, purchases, expenses and a profit summary, ready to hand to the owner or an accountant.</p>
+    <h1 class="text-2xl font-bold text-[#16231F] mb-1">Export Accounting Report</h1>
+    <p class="text-sm text-[#6D7D77] mb-6">Download an Excel workbook for each ticked month — sales, purchases, expenses and a profit summary, ready to hand to the owner or an accountant.</p>
 
     <form method="GET" action="{{ route('reports.export.download') }}" class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-4">
 
         <div>
-            <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Year</label>
+            <label class="block text-sm font-medium text-[#16231F] mb-1.5">Year</label>
             <select name="year" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30" required>
                 @foreach(range(now()->year, now()->year - 5) as $y)
                     <option value="{{ $y }}" @selected($y == now()->year)>{{ $y }}</option>
@@ -17,10 +17,10 @@
         </div>
 
         <div>
-            <span class="block text-sm font-medium text-[#1E2530] mb-1.5">Months</span>
+            <span class="block text-sm font-medium text-[#16231F] mb-1.5">Months</span>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 @foreach(\App\Support\ReportPeriod::MONTH_NAMES as $number => $name)
-                    <label class="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-gray-200 bg-gray-50/60 text-sm text-[#1E2530] cursor-pointer hover:border-[var(--brand-primary)]/40">
+                    <label class="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg border border-gray-200 bg-gray-50/60 text-sm text-[#16231F] cursor-pointer hover:border-[var(--brand-primary)]/40">
                         <input type="checkbox"
                                name="months[]"
                                value="{{ $number }}"
@@ -32,7 +32,7 @@
             </div>
         </div>
 
-        <p class="text-xs text-[#64748b]">
+        <p class="text-xs text-[#6D7D77]">
             One month downloads a single workbook. Two or more months download one ZIP containing one workbook per month.
             Each workbook has four tabs: Summary, Sales, Purchases and Expenses.
         </p>

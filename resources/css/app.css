@@ -3,45 +3,123 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* Palette: deep-green brand on a warm, green-tinted neutral scale.
+   Utility classes across the app (gray-*, emerald-*, red-*, amber-*, blue-*)
+   resolve to these values, so the whole interface re-skins from one place. */
 @theme {
-    --font-sans: 'Trebuchet MS', 'Segoe UI', sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Ethiopic', 'Helvetica Neue', Arial, sans-serif;
+
+    --color-gray-50: #f6f8f7;
+    --color-gray-100: #edf2ef;
+    --color-gray-200: #dde5e1;
+    --color-gray-300: #c9d4ce;
+    --color-gray-400: #9fb0a8;
+    --color-gray-500: #6d7d77;
+    --color-gray-600: #55655e;
+    --color-gray-700: #3c4c46;
+    --color-gray-800: #26332d;
+    --color-gray-900: #16231f;
+    --color-gray-950: #0f1f1a;
+
+    --color-emerald-50: #e5f4ee;
+    --color-emerald-100: #d6ede4;
+    --color-emerald-200: #bce0d4;
+    --color-emerald-300: #93cbb8;
+    --color-emerald-400: #5fb79c;
+    --color-emerald-500: #1fae86;
+    --color-emerald-600: #0e7a5f;
+    --color-emerald-700: #0a5c47;
+    --color-emerald-800: #084a3a;
+    --color-emerald-900: #06382c;
+
+    --color-red-50: #fdeceb;
+    --color-red-100: #f9d9d6;
+    --color-red-200: #f0b4ae;
+    --color-red-500: #d92d20;
+    --color-red-600: #b42318;
+    --color-red-700: #912018;
+    --color-red-800: #7a1a14;
+
+    --color-amber-50: #fef3e2;
+    --color-amber-100: #fde5c0;
+    --color-amber-200: #f8cf9a;
+    --color-amber-500: #dc6803;
+    --color-amber-600: #b54708;
+    --color-amber-700: #93370d;
+    --color-amber-800: #7a2e0e;
+
+    --color-blue-50: #eaf1fe;
+    --color-blue-100: #d9e6fd;
+    --color-blue-200: #c0d4fb;
+    --color-blue-600: #175cd3;
+    --color-blue-700: #1849a9;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 12px;
+    --radius-2xl: 16px;
+    --radius-3xl: 20px;
+
+    --shadow-sm: 0 1px 2px #1028220f;
+    --shadow: 0 6px 18px #10282212;
+    --shadow-md: 0 8px 24px #10282214;
+    --shadow-lg: 0 14px 34px #1028221a;
+    --shadow-xl: 0 20px 44px #10282220;
 }
 
 :root {
-    --pmas-ink: #182230;
-    --pmas-muted: #64748b;
-    --pmas-teal: #0f9f8f;
-    --pmas-teal-dark: #08796f;
-    --pmas-line: #e5eaf0;
+    --pmas-ink: #16231f;
+    --pmas-muted: #6d7d77;
+    --pmas-teal: #0e7a5f;
+    --pmas-teal-dark: #0a5c47;
+    --pmas-line: #dde5e1;
     --pmas-surface: #ffffff;
-    --pmas-canvas: #f3f6f8;
+    --pmas-canvas: #f4f6f5;
 
     /* PART D — fallbacks only; the layout sets these from the settings table. */
-    --brand-primary: #12A594;
-    --brand-primary-dark: #0e8a7d;
-    --brand-accent: #101B2D;
+    --brand-primary: #0E7A5F;
+    --brand-primary-dark: #0A5C47;
+    --brand-accent: #0F1F1A;
 }
 
-html { background: var(--pmas-canvas); }
 /* Alpine hides these once it starts; without this they would flash on screen first. */
 [x-cloak] { display: none !important; }
 /* Collapsible sidebar sections: the chevron turns to point at the open list. */
 [data-nav-section-toggle][aria-expanded="true"] .nav-chevron { transform: rotate(90deg); }
 /* Touch screens get a full-size target without stretching the desktop sidebar. */
 @media (pointer: coarse) { [data-nav-section-toggle] { min-height: 44px; } }
-body {
-    color: var(--pmas-ink);
-    background: var(--pmas-canvas);
-    font-family: var(--font-sans);
-    letter-spacing: 0;
-}
 
-button, a, input, select, textarea { transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease, color .16s ease, transform .16s ease; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(15, 159, 143, .22); outline-offset: 2px; }
-input, select, textarea { background: var(--pmas-surface); }
-input::placeholder, textarea::placeholder { color: #64748b; }
-table tbody tr { transition: background-color .14s ease; }
-table tbody tr:hover { background-color: #f7fbfb; }
+/* Base styles live in the base layer so any utility class (focus:outline-none,
+   bg-*, etc.) still wins where a view is explicit. */
+@layer base {
+    html { background: var(--pmas-canvas); }
+    body {
+        color: var(--pmas-ink);
+        background: var(--pmas-canvas);
+        font-family: var(--font-sans);
+        letter-spacing: 0;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+    h1, h2, h3, h4 { letter-spacing: -0.015em; }
+    ::selection { background: #d6ede4; color: #06382c; }
+
+    button, a, input, select, textarea { transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease, color .16s ease, transform .16s ease; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(14, 122, 95, .22); outline-offset: 2px; }
+    input, select, textarea { background: var(--pmas-surface); }
+    input::placeholder, textarea::placeholder { color: #9fb0a8; }
+    table tbody tr { transition: background-color .14s ease; }
+    table tbody tr:hover { background-color: #f6faf8; }
+    table thead th { font-weight: 600; letter-spacing: .02em; }
+
+    /* Quiet scrollbars so dense screens keep their calm surface. */
+    * { scrollbar-width: thin; scrollbar-color: #c9d4ce transparent; }
+    *::-webkit-scrollbar { width: 10px; height: 10px; }
+    *::-webkit-scrollbar-thumb { background: #c9d4ce; border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+    *::-webkit-scrollbar-thumb:hover { background: #9fb0a8; background-clip: content-box; border: 3px solid transparent; }
+    *::-webkit-scrollbar-track { background: transparent; }
+}
 
 @media (max-width: 640px) {
     main { padding-top: 1.25rem; }

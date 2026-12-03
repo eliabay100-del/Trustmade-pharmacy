@@ -24,8 +24,8 @@ class BrandingSeeder extends Seeder
         }
 
         foreach ([
-            'brand_primary_color' => '#12A594',
-            'brand_accent_color' => '#101B2D',
+            'brand_primary_color' => '#0E7A5F',
+            'brand_accent_color' => '#0F1F1A',
             'supplier_alert_days' => '7',
             'expiry_alert_days' => '90',
             'receipt_footer' => 'Thank you! Take your medicines as directed.',

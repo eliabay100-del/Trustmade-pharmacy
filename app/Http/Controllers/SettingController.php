@@ -64,8 +64,8 @@ class SettingController extends Controller
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_logo' => 'nullable|boolean',
         ], [
-            'brand_primary_color.regex' => 'Please use a valid color code like #12A594.',
-            'brand_accent_color.regex' => 'Please use a valid color code like #101B2D.',
+            'brand_primary_color.regex' => 'Please use a valid color code like #0E7A5F.',
+            'brand_accent_color.regex' => 'Please use a valid color code like #0F1F1A.',
             'logo.image' => 'The logo must be an image (JPG, PNG or WebP).',
             'logo.max' => 'The logo must be smaller than 2 MB.',
             'business_name.required' => 'Please enter the business name.',

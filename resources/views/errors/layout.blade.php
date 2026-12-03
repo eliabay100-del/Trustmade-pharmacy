@@ -18,22 +18,22 @@
         * { box-sizing: border-box; }
         body {
             margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-            background: #edf4f3; color: #182230; padding: 24px;
+            background: #F4F6F5; color: #16231F; padding: 24px;
             font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
         .card {
-            width: 100%; max-width: 30rem; background: #fff; border: 1px solid #dfe7ed;
+            width: 100%; max-width: 30rem; background: #fff; border: 1px solid #DDE5E1;
             border-radius: 16px; padding: 32px; text-align: center;
             box-shadow: 0 24px 70px rgba(26, 65, 70, .10);
         }
-        .code { margin: 0; font-size: 3rem; font-weight: 800; letter-spacing: -.02em; color: #12A594; }
+        .code { margin: 0; font-size: 3rem; font-weight: 800; letter-spacing: -.02em; color: #0E7A5F; }
         h1 { font-size: 1.35rem; margin: 12px 0 8px; }
-        p { margin: 0 0 24px; color: #64748b; line-height: 1.6; font-size: .95rem; }
+        p { margin: 0 0 24px; color: #6D7D77; line-height: 1.6; font-size: .95rem; }
         .button {
-            display: inline-block; background: #10253b; color: #fff; text-decoration: none;
+            display: inline-block; background: #0F1F1A; color: #fff; text-decoration: none;
             font-weight: 600; padding: 12px 20px; border-radius: 10px; font-size: .9rem;
         }
-        .button:hover { background: #183753; }
+        .button:hover { background: #0A5C47; }
     </style>
 </head>
 <body>

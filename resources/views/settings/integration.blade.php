@@ -4,12 +4,12 @@
 <div class="max-w-lg mx-auto">
     <div class="flex items-center gap-3 mb-6">
         <a href="{{ route('settings.branding') }}" class="text-sm text-[var(--brand-primary)] hover:underline">Settings</a>
-        <span class="text-[#64748b]">/</span>
-        <span class="text-sm text-[#64748b]">P-Check Integration</span>
+        <span class="text-[#6D7D77]">/</span>
+        <span class="text-sm text-[#6D7D77]">P-Check Integration</span>
     </div>
 
-    <h1 class="text-2xl font-bold text-[#1E2530] mb-2">P-Check Integration</h1>
-    <p class="text-sm text-[#64748b] mb-6">Connect to P-Check to automatically verify digital payments (Telebirr, CBE Birr, Bank Transfer, Card) against the provider.</p>
+    <h1 class="text-2xl font-bold text-[#16231F] mb-2">P-Check Integration</h1>
+    <p class="text-sm text-[#6D7D77] mb-6">Connect to P-Check to automatically verify digital payments (Telebirr, CBE Birr, Bank Transfer, Card) against the provider.</p>
 
     @if(session('success'))
         <div class="bg-green-50 border border-green-200 text-green-800 text-sm rounded-lg px-4 py-3 mb-4">{{ session('success') }}</div>
@@ -31,8 +31,8 @@
 
         <div class="flex items-center justify-between">
             <div>
-                <label class="text-sm font-medium text-[#1E2530]">Enable P-Check</label>
-                <p class="text-xs text-[#64748b] mt-0.5">When off, verification badges are hidden and webhooks are rejected.</p>
+                <label class="text-sm font-medium text-[#16231F]">Enable P-Check</label>
+                <p class="text-xs text-[#6D7D77] mt-0.5">When off, verification badges are hidden and webhooks are rejected.</p>
             </div>
             <label class="relative inline-flex items-center cursor-pointer">
                 <input type="hidden" name="payment_verifier_enabled" value="0">
@@ -44,10 +44,10 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Webhook Secret</label>
-            <p class="text-xs text-[#64748b] mb-2">
+            <label class="block text-sm font-medium text-[#16231F] mb-1.5">Webhook Secret</label>
+            <p class="text-xs text-[#6D7D77] mb-2">
                 Paste the same secret you configured in P-Check's integration settings. Used to verify incoming webhook signatures.
-                <span class="block mt-1 text-[#92400e]">Required to turn the integration on. Without it the webhook refuses every request, because it would have no way to tell P-Check from anyone else.</span>
+                <span class="block mt-1 text-[#B54708]">Required to turn the integration on. Without it the webhook refuses every request, because it would have no way to tell P-Check from anyone else.</span>
             </p>
             <div class="flex gap-2">
                 <input type="text" name="payment_verifier_webhook_secret"
@@ -64,9 +64,9 @@
         </div>
 
         <div class="bg-gray-50 rounded-lg p-4 space-y-2">
-            <p class="text-xs font-semibold text-[#64748b] uppercase tracking-wide">Webhook URL</p>
-            <p class="text-sm font-mono text-[#1E2530] break-all">{{ $webhookUrl }}</p>
-            <p class="text-xs text-[#64748b]">Enter this URL in P-Check when registering this pharmacy as an integration endpoint.</p>
+            <p class="text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Webhook URL</p>
+            <p class="text-sm font-mono text-[#16231F] break-all">{{ $webhookUrl }}</p>
+            <p class="text-xs text-[#6D7D77]">Enter this URL in P-Check when registering this pharmacy as an integration endpoint.</p>
         </div>
 
         <div class="pt-2">
@@ -78,8 +78,8 @@
     </form>
 
     <div class="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-        <h2 class="text-sm font-semibold text-[#1E2530] mb-3">How it works</h2>
-        <ol class="space-y-2 text-sm text-[#64748b]">
+        <h2 class="text-sm font-semibold text-[#16231F] mb-3">How it works</h2>
+        <ol class="space-y-2 text-sm text-[#6D7D77]">
             <li class="flex gap-2">
                 <span class="flex-shrink-0 w-5 h-5 rounded-full bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] text-xs font-bold flex items-center justify-center">1</span>
                 When creating a sale with a digital payment, enter the provider transaction reference.

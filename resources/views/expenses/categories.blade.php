@@ -2,8 +2,8 @@
 
 @section('content')
 <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold text-[#1E2530]">Expense Categories</h1>
-    <a href="{{ route('expenses.index') }}" class="text-[#64748b] hover:text-[#1E2530] text-sm min-h-[44px] inline-flex items-center">← Back to Expenses</a>
+    <h1 class="text-2xl font-bold text-[#16231F]">Expense Categories</h1>
+    <a href="{{ route('expenses.index') }}" class="text-[#6D7D77] hover:text-[#16231F] text-sm min-h-[44px] inline-flex items-center">← Back to Expenses</a>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -13,9 +13,9 @@
             <table class="min-w-full divide-y divide-gray-100">
                 <thead class="bg-gray-50/50">
                     <tr>
-                        <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Name</th>
-                        <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Expenses using it</th>
-                        <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Status</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Name</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Expenses using it</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Status</th>
                         <th class="px-5 py-3"></th>
                     </tr>
                 </thead>
@@ -27,7 +27,7 @@
                             <td class="px-5 py-3">
                                 <input type="text" name="name" value="{{ $cat->name }}" class="w-full max-w-[220px] rounded-lg border-gray-200 focus:border-[var(--brand-primary)] focus:ring-[var(--brand-primary)] min-h-[44px] text-sm font-medium">
                             </td>
-                            <td class="px-5 py-3 text-[#64748b]">{{ $cat->expenses_count }}</td>
+                            <td class="px-5 py-3 text-[#6D7D77]">{{ $cat->expenses_count }}</td>
                             <td class="px-5 py-3">
                                 <label class="inline-flex items-center gap-2 cursor-pointer min-h-[44px]">
                                     <input type="checkbox" name="active" value="1" class="rounded accent-[var(--brand-primary)] w-5 h-5" @checked($cat->active)>
@@ -44,15 +44,15 @@
             </table>
             </div>
         </div>
-        <p class="text-xs text-[#64748b] mt-3">Turning a category off hides it from the Add Expense form but keeps old expenses intact.</p>
+        <p class="text-xs text-[#6D7D77] mt-3">Turning a category off hides it from the Add Expense form but keeps old expenses intact.</p>
     </div>
 
     <div>
         <form method="POST" action="{{ route('expense-categories.store') }}" class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-4">
             @csrf
-            <h2 class="text-lg font-bold text-[#1E2530]">Add a category</h2>
+            <h2 class="text-lg font-bold text-[#16231F]">Add a category</h2>
             <div>
-                <label class="block text-sm font-semibold text-[#1E2530] mb-1">Name</label>
+                <label class="block text-sm font-semibold text-[#16231F] mb-1">Name</label>
                 <input type="text" name="name" value="{{ old('name') }}" required placeholder="e.g. Cleaning"
                        class="w-full rounded-lg border-gray-200 focus:border-[var(--brand-primary)] focus:ring-[var(--brand-primary)] min-h-[44px]">
                 @error('name')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror

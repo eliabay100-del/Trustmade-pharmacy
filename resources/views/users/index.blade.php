@@ -3,8 +3,8 @@
 @section('content')
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-[#1E2530]">Users</h1>
-        <p class="text-sm text-[#64748b] mt-1">Staff accounts and their roles.</p>
+        <h1 class="text-2xl font-bold text-[#16231F]">Users</h1>
+        <p class="text-sm text-[#6D7D77] mt-1">Staff accounts and their roles.</p>
     </div>
     <a href="{{ route('users.create') }}"
        class="inline-flex items-center gap-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-dark)] text-white font-medium text-sm py-2.5 px-4 rounded-lg transition-colors">
@@ -19,23 +19,23 @@
     <table class="min-w-full divide-y divide-gray-100">
         <thead class="bg-gray-50/50">
             <tr>
-                <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Name</th>
-                <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Username</th>
-                <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Email</th>
-                <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Staff role</th>
-                <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Status</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Name</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Username</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Email</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Staff role</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Status</th>
                 <th class="px-5 py-3"></th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
             @forelse($users as $user)
                 <tr class="hover:bg-gray-50/50">
-                    <td class="px-5 py-3.5 text-sm font-medium text-[#1E2530]">{{ $user->name }}</td>
-                    <td class="px-5 py-3.5 text-sm text-[#1E2530]">{{ $user->username ?? '—' }}</td>
-                    <td class="px-5 py-3.5 text-sm text-[#64748b]">{{ $user->email }}</td>
+                    <td class="px-5 py-3.5 text-sm font-medium text-[#16231F]">{{ $user->name }}</td>
+                    <td class="px-5 py-3.5 text-sm text-[#16231F]">{{ $user->username ?? '—' }}</td>
+                    <td class="px-5 py-3.5 text-sm text-[#6D7D77]">{{ $user->email }}</td>
                     <td class="px-5 py-3.5 text-sm">
                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
-                            {{ $user->role === 'owner_admin' ? 'bg-[var(--brand-primary)]/10 text-[var(--brand-primary)]' : 'bg-gray-100 text-[#64748b]' }}">
+                            {{ $user->role === 'owner_admin' ? 'bg-[var(--brand-primary)]/10 text-[var(--brand-primary)]' : 'bg-gray-100 text-[#6D7D77]' }}">
                             {{ $user->roleLabel() }}
                         </span>
                     </td>
@@ -44,7 +44,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="px-5 py-12 text-center text-sm text-[#64748b]">No users yet.</td>
+                    <td colspan="7" class="px-5 py-12 text-center text-sm text-[#6D7D77]">No users yet.</td>
                 </tr>
             @endforelse
         </tbody>

@@ -2,13 +2,13 @@
 
 @section('content')
 <div class="mb-6">
-    <h1 class="text-2xl font-bold text-[#1E2530]">Sales Report</h1>
-    <p class="text-sm text-[#64748b] mt-1">Every dispensing transaction, filterable by month or year.</p>
+    <h1 class="text-2xl font-bold text-[#16231F]">Sales Report</h1>
+    <p class="text-sm text-[#6D7D77] mt-1">Every dispensing transaction, filterable by month or year.</p>
 </div>
 
 <div class="flex gap-2 mb-4 text-sm">
-    <a href="{{ route('reports.inventory') }}" class="px-3 py-1.5 rounded-lg font-medium text-[#64748b] hover:bg-gray-100">Inventory</a>
-    <a href="{{ route('reports.financial') }}" class="px-3 py-1.5 rounded-lg font-medium text-[#64748b] hover:bg-gray-100">Financial</a>
+    <a href="{{ route('reports.inventory') }}" class="px-3 py-1.5 rounded-lg font-medium text-[#6D7D77] hover:bg-gray-100">Inventory</a>
+    <a href="{{ route('reports.financial') }}" class="px-3 py-1.5 rounded-lg font-medium text-[#6D7D77] hover:bg-gray-100">Financial</a>
     <a href="{{ route('reports.sales') }}" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--brand-primary)]/10 text-[var(--brand-primary)]">Sales</a>
 </div>
 
@@ -18,31 +18,31 @@
 ])
 
 <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 mb-4 inline-block">
-    <p class="text-xs font-medium text-[#64748b] uppercase tracking-wide mb-1">Total Sales &middot; {{ $period->label() }}</p>
+    <p class="text-xs font-medium text-[#6D7D77] uppercase tracking-wide mb-1">Total Sales &middot; {{ $period->label() }}</p>
     <p class="text-2xl font-bold text-[var(--brand-primary)]">ETB {{ number_format($total, 2) }}</p>
-    <p class="text-xs text-[#64748b] mt-1">{{ number_format($sales->total()) }} transaction{{ $sales->total() === 1 ? '' : 's' }} in this period</p>
+    <p class="text-xs text-[#6D7D77] mt-1">{{ number_format($sales->total()) }} transaction{{ $sales->total() === 1 ? '' : 's' }} in this period</p>
 </div>
 
 <div class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden overflow-x-auto">
     <table class="min-w-full divide-y divide-gray-100">
         <thead class="bg-gray-50/50">
             <tr>
-                <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Date</th>
-                <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Item</th>
-                <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Customer</th>
-                <th class="px-5 py-3 text-right text-xs font-semibold text-[#64748b] uppercase tracking-wide">Qty</th>
-                <th class="px-5 py-3 text-right text-xs font-semibold text-[#64748b] uppercase tracking-wide">Total</th>
-                <th class="px-5 py-3 text-center text-xs font-semibold text-[#64748b] uppercase tracking-wide">Verified</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Date</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Item</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Customer</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Qty</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Total</th>
+                <th class="px-5 py-3 text-center text-xs font-semibold text-[#6D7D77] uppercase tracking-wide">Verified</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
             @forelse($sales as $sale)
                 <tr class="hover:bg-gray-50/50">
-                    <td class="px-5 py-3.5 text-sm text-[#64748b]">{{ \Carbon\Carbon::parse($sale->issue_date)->format('M d, Y') }}</td>
-                    <td class="px-5 py-3.5 text-sm font-medium text-[#1E2530]">{{ $sale->purchaseBatch->drug->name ?? $sale->purchaseBatch->product->name ?? '—' }}</td>
-                    <td class="px-5 py-3.5 text-sm text-[#64748b]">{{ $sale->customer->name ?? 'Walk-in' }}</td>
-                    <td class="px-5 py-3.5 text-sm text-right text-[#1E2530]">{{ $sale->quantity_issued }}</td>
-                    <td class="px-5 py-3.5 text-sm text-right font-semibold text-[#1E2530]">ETB {{ number_format($sale->total_amount, 2) }}</td>
+                    <td class="px-5 py-3.5 text-sm text-[#6D7D77]">{{ \Carbon\Carbon::parse($sale->issue_date)->format('M d, Y') }}</td>
+                    <td class="px-5 py-3.5 text-sm font-medium text-[#16231F]">{{ $sale->purchaseBatch->drug->name ?? $sale->purchaseBatch->product->name ?? '—' }}</td>
+                    <td class="px-5 py-3.5 text-sm text-[#6D7D77]">{{ $sale->customer->name ?? 'Walk-in' }}</td>
+                    <td class="px-5 py-3.5 text-sm text-right text-[#16231F]">{{ $sale->quantity_issued }}</td>
+                    <td class="px-5 py-3.5 text-sm text-right font-semibold text-[#16231F]">ETB {{ number_format($sale->total_amount, 2) }}</td>
                     <td class="px-5 py-3.5 text-sm text-center">
                         @if($sale->order && $sale->order->payments->where('verification_status', 'verified')->isNotEmpty())
                             <span class="inline-flex items-center text-emerald-600" title="Payment verified">
@@ -63,7 +63,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="px-5 py-12 text-center text-sm text-[#64748b]">No sales recorded for this period.</td>
+                    <td colspan="6" class="px-5 py-12 text-center text-sm text-[#6D7D77]">No sales recorded for this period.</td>
                 </tr>
             @endforelse
         </tbody>

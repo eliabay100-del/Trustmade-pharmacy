@@ -47,7 +47,7 @@
     <meta name="description" content="{{ $brandName }} pharmacy operations: medicines, retail products, stock, sales and suppliers.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#F5F7FA] text-[#1E2530]">
+<body class="bg-[#F4F6F5] text-[#16231F]">
     <div id="offline-banner" class="hidden fixed top-0 inset-x-0 z-[9999] bg-red-600 text-white text-center text-sm py-2">You are offline. Sales and other actions cannot be saved until you reconnect.</div>
     <script>(function(){var b=document.getElementById('offline-banner');if(!b)return;function u(){b.classList.toggle('hidden',navigator.onLine);}u();window.addEventListener('online',u);window.addEventListener('offline',u);})();</script>
 
@@ -79,9 +79,9 @@
     {{-- Sidebar --}}
     <aside
         id="app-sidebar"
-        data-mobile-sidebar class="fixed top-0 left-0 h-full w-64 text-[#B9C2D0] z-40 transform transition-transform duration-200 ease-in-out -translate-x-full lg:translate-x-0 flex flex-col shadow-[8px_0_24px_rgba(16,27,45,0.08)]" style="background-color: var(--brand-accent);">
+        data-mobile-sidebar class="fixed top-0 left-0 h-full w-64 text-[#CFE0D9] z-40 transform transition-transform duration-200 ease-in-out -translate-x-full lg:translate-x-0 flex flex-col border-r border-white/[.06]" style="background-color: var(--brand-accent);">
 
-        <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between">
+        <div class="px-5 py-5 border-b border-white/[.08] flex items-center justify-between">
             <a href="{{ route('dashboard') }}" class="sidebar-full flex items-center gap-2">
                 @if($brandLogo)
                     <img src="{{ Storage::url($brandLogo) }}" alt="{{ $brandName }} logo" class="h-8 w-8 object-contain rounded-lg bg-white p-0.5">
@@ -160,15 +160,15 @@
                 <a href="{{ route('supplier-owed.index') }}" @if($owedActive) data-nav-active @endif
                    class="flex items-center gap-3 px-3 py-2 rounded-lg mb-0.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]
                    {{ $owedActive
-                        ? 'bg-[var(--brand-primary)]/15 text-white border-l-2 border-[var(--brand-primary)]'
-                        : 'text-[#B9C2D0] hover:bg-white/5 hover:text-white border-l-2 border-transparent' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0 {{ $owedActive ? 'text-[var(--brand-primary)]' : 'text-[#64748b]' }}"
+                        ? 'bg-[#1FAE86]/15 text-white border-l-2 border-[#1FAE86]'
+                        : 'text-[#CFE0D9] hover:bg-white/[.06] hover:text-white border-l-2 border-transparent' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0 {{ $owedActive ? 'text-[#6FE7BD]' : 'text-[#7E968C]' }}"
                          fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 10v2m0-2c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <span class="text-sm {{ $owedActive ? 'font-medium' : '' }} flex-1">Owed to suppliers</span>
                     @if(($owedBadgeCount ?? 0) > 0)
-                        <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-xs font-bold">{{ $owedBadgeCount }}</span>
+                        <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#B42318] text-white text-xs font-bold">{{ $owedBadgeCount }}</span>
                     @endif
                 </a>
                 {{-- PART C — Expenses (owner/admin only, same guard as Owed to suppliers) --}}
@@ -243,7 +243,7 @@
             </x-nav-section>
         </nav>
 
-        <div class="sidebar-full border-t border-white/10 px-4 py-4">
+        <div class="sidebar-full border-t border-white/[.08] px-4 py-4">
             <a href="{{ route('profile.show') }}" class="flex items-center gap-2 mb-3 hover:bg-white/5 -mx-2 px-2 py-1.5 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
                 <span class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
                     {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
@@ -368,17 +368,17 @@
     <div class="{{ auth()->check() ? 'lg:pl-64 app-shell-main' : '' }} flex min-h-screen flex-col">
         <main class="px-4 py-6 sm:px-6 lg:px-8 max-w-[1440px] mx-auto w-full flex-1">
             @if(session('success'))
-                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg mb-4 text-sm">
+                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl mb-4 text-sm">
                     {{ session('success') }}
                 </div>
             @endif
             @if(session('error'))
-                <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg mb-4 text-sm">
+                <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-xl mb-4 text-sm">
                     {{ session('error') }}
                 </div>
             @endif
             @if($errors->any())
-                <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg mb-4 text-sm">
+                <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl mb-4 text-sm">
                     {{ $errors->first() }}
                 </div>
             @endif
@@ -386,7 +386,7 @@
             @yield('content')
         </main>
 
-        <footer class="px-4 py-5 text-center text-xs text-[#5b6a7d]">
+        <footer class="px-4 py-5 text-center text-xs text-[#6D7D77]">
             Powered by
             <a href="{{ config('pmas.vendor_url') }}" target="_blank" rel="noopener"
                class="font-semibold text-[var(--brand-primary)] hover:underline">{{ config('pmas.vendor_name') }}</a>

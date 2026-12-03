@@ -2,8 +2,8 @@
 
 @section('content')
 <div class="max-w-5xl mx-auto">
-    <h1 class="text-2xl font-bold text-[#1E2530] mb-1">Record Purchase</h1>
-    <p class="text-sm text-[#64748b] mb-6">Add one or more Drugs or Products from the same supplier.</p>
+    <h1 class="text-2xl font-bold text-[#16231F] mb-1">Record Purchase</h1>
+    <p class="text-sm text-[#6D7D77] mb-6">Add one or more Drugs or Products from the same supplier.</p>
 
     <form method="POST" action="{{ route('purchases.store') }}" autocomplete="off" data-form-type="other" class="space-y-5">
         @csrf
@@ -16,7 +16,7 @@
 
         {{-- Part A: How are you paying? (plain language, no accounting terms) --}}
         <div x-data="purchasePayment(@js(array_keys(\App\Models\Payment::METHODS)))" class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-4">
-            <h2 class="font-semibold text-[#1E2530]">How are you paying?</h2>
+            <h2 class="font-semibold text-[#16231F]">How are you paying?</h2>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 @foreach(\App\Models\Payment::METHODS as $key => $label)
                     <label class="flex items-center justify-center gap-2 border border-gray-200 rounded-lg px-3 py-3 text-sm font-medium cursor-pointer touch-manipulation min-h-[44px]" :class="method === '{{ $key }}' ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/5 text-[var(--brand-primary-dark)]' : ''">
@@ -58,7 +58,7 @@
                 <div>
                     <label class="block text-sm font-medium mb-1.5">Due date</label>
                     <input type="date" name="due_date" x-model="dueDate" x-bind:required="method === 'pay_later'" @change="dueChoice = 'custom'" class="w-full sm:w-1/2 border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[44px]">
-                    <p class="text-xs text-[#64748b] mt-1">Default is <span x-text="defaultDays"></span> days after the purchase date.</p>
+                    <p class="text-xs text-[#6D7D77] mt-1">Default is <span x-text="defaultDays"></span> days after the purchase date.</p>
                 </div>
             </div>
         </div>
@@ -87,19 +87,19 @@
                         <select name="items[0][quantity_unit]" class="purchase-unit border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required><option value="">Unit</option></select>
                         <input type="number" min="0" step="0.01" name="items[0][cost_per_unit]" placeholder="Cost / unit" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
                         <input type="number" min="0" step="0.01" name="items[0][selling_price_per_unit]" placeholder="Selling / unit" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
-                        <label class="text-xs font-medium text-[#64748b]">Expiry date <span class="text-red-500">*</span><input type="date" name="items[0][expiry_date]" class="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required></label>
+                        <label class="text-xs font-medium text-[#6D7D77]">Expiry date <span class="text-red-500">*</span><input type="date" name="items[0][expiry_date]" class="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required></label>
                     </div>
                     {{-- The invoice's own wording: "2 boxes", not "48 tablets". --}}
                     <p class="unit-preview text-xs font-medium text-[var(--brand-primary-dark)]"></p>
                     {{-- What the rest of the app will call this stock, and the
                          unit(s) the till is allowed to sell. --}}
-                    <p class="sell-preview text-xs text-[#64748b]"></p>
+                    <p class="sell-preview text-xs text-[#6D7D77]"></p>
                 </div>
             </div>
-            <p class="text-xs text-[#64748b] mt-3">Pick the unit the invoice uses - pack, box, bottle, strip or tablet - and enter the quantity and price in that unit. Stock is stored in base units. An expiry date is required on every line - for items that never expire, use a far-future date such as 31/12/2099 so it never appears in the alerts.</p>
+            <p class="text-xs text-[#6D7D77] mt-3">Pick the unit the invoice uses - pack, box, bottle, strip or tablet - and enter the quantity and price in that unit. Stock is stored in base units. An expiry date is required on every line - for items that never expire, use a far-future date such as 31/12/2099 so it never appears in the alerts.</p>
         </div>
 
-        <div class="flex gap-3"><button class="bg-[var(--brand-primary)] text-white font-medium text-sm py-2.5 px-5 rounded-lg">Save Purchase</button><a href="{{ route('purchases.index') }}" class="text-[#64748b] py-2.5 px-4">Cancel</a></div>
+        <div class="flex gap-3"><button class="bg-[var(--brand-primary)] text-white font-medium text-sm py-2.5 px-5 rounded-lg">Save Purchase</button><a href="{{ route('purchases.index') }}" class="text-[#6D7D77] py-2.5 px-4">Cancel</a></div>
     </form>
 </div>
 

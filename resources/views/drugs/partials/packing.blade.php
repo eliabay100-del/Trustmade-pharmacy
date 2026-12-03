@@ -52,21 +52,21 @@
 @endphp
 
 <div class="rounded-xl border border-gray-200 p-4 space-y-4" id="packing">
-    <p class="text-xs uppercase tracking-wide text-[#64748b] font-semibold">How you buy it</p>
+    <p class="text-xs uppercase tracking-wide text-[#6D7D77] font-semibold">How you buy it</p>
 
     <div>
-        <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Bought as</label>
+        <label class="block text-sm font-medium text-[#16231F] mb-1.5">Bought as</label>
         <select name="unit_top" id="unit_top"
                 class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
             @foreach($tops as $value => $label)
                 <option value="{{ $value }}" @selected($unitTop === $value)>{{ $label }}</option>
             @endforeach
         </select>
-        <p class="text-xs text-[#64748b] mt-1">Whichever word your supplier's invoice uses.</p>
+        <p class="text-xs text-[#6D7D77] mt-1">Whichever word your supplier's invoice uses.</p>
     </div>
 
     <div id="inner-row">
-        <label class="block text-sm font-medium text-[#1E2530] mb-1.5">
+        <label class="block text-sm font-medium text-[#16231F] mb-1.5">
             One <span id="top-word">pack</span> contains
         </label>
         <div class="flex gap-2">
@@ -89,14 +89,14 @@
     </div>
 
     <div id="strip-row">
-        <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Each strip holds</label>
+        <label class="block text-sm font-medium text-[#16231F] mb-1.5">Each strip holds</label>
         <input type="number" min="1" max="10000" name="middle_holds" id="middle_holds"
                value="{{ $middleHolds }}"
                class="w-28 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-center">
     </div>
 
     <div id="base-row">
-        <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Counted in</label>
+        <label class="block text-sm font-medium text-[#16231F] mb-1.5">Counted in</label>
         <select name="unit_base" id="unit_base"
                 class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
             @foreach($bases as $value => $label)
@@ -109,9 +109,9 @@
        id="packing-summary">—</p>
 
     <div>
-        <label class="block text-sm font-medium text-[#1E2530] mb-1.5">What you may sell it as</label>
+        <label class="block text-sm font-medium text-[#16231F] mb-1.5">What you may sell it as</label>
         <div class="flex flex-wrap gap-2">
-            <label class="inline-flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-[#64748b]">
+            <label class="inline-flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-[#6D7D77]">
                 <input type="checkbox" checked disabled>
                 <span id="sell-top-label">Pack</span>
             </label>
@@ -124,19 +124,19 @@
                 <span id="sell-base-label">Capsule</span>
             </label>
         </div>
-        <p class="text-xs text-[#64748b] mt-1">Unticked units never appear at the till.</p>
+        <p class="text-xs text-[#6D7D77] mt-1">Unticked units never appear at the till.</p>
     </div>
 
     <div>
-        <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Minimum stock level</label>
+        <label class="block text-sm font-medium text-[#16231F] mb-1.5">Minimum stock level</label>
         <div class="flex items-center gap-3">
             <input type="number" step="any" min="0" name="minimum_stock_level" id="minimum_stock_level"
                    value="{{ old('minimum_stock_level', $packing ? (0 + $packing->minimum_stock_level) : 0) }}"
                    class="w-28 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-center">
-            <span class="text-sm text-[#64748b]">in <b id="min-unit" class="text-[#1E2530]">packs</b></span>
-            <span class="text-xs text-[#94a3b8]" id="min-conv"></span>
+            <span class="text-sm text-[#6D7D77]">in <b id="min-unit" class="text-[#16231F]">packs</b></span>
+            <span class="text-xs text-[#9FB0A8]" id="min-conv"></span>
         </div>
-        <p class="text-xs text-[#64748b] mt-1">The alert fires when the shelf falls to this many.</p>
+        <p class="text-xs text-[#6D7D77] mt-1">The alert fires when the shelf falls to this many.</p>
     </div>
 </div>
 

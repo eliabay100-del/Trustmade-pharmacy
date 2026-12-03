@@ -11,8 +11,8 @@ return [
 
     // Fallback palette for a fresh install; the owner can change both on the
     // Business settings page, which feeds the --brand-* CSS variables.
-    'default_brand_primary_color' => env('BRANDING_PRIMARY_COLOR', '#12A594'),
-    'default_brand_accent_color' => env('BRANDING_ACCENT_COLOR', '#101B2D'),
+    'default_brand_primary_color' => env('BRANDING_PRIMARY_COLOR', '#0E7A5F'),
+    'default_brand_accent_color' => env('BRANDING_ACCENT_COLOR', '#0F1F1A'),
 
     // Vendor credited in the app chrome ("by ..." on the login page and
     // "Powered by ..." on every page). Kept in config so it is one edit.
