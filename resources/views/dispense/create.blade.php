@@ -4,10 +4,15 @@
 
 @php
     // Packing, marker and shelf price per item, filled in by the browser as the
-    // cashier searches. This used to be built from every drug in the catalogue
-    // and shipped to the client as JSON, which is most of what made the page
-    // half a megabyte.
+    // cashier picks. Only the picked item's rungs are fetched, so the page does
+    // not ship the whole catalogue's numbers.
     $packingData = [];
+
+    // The dropdown itself lists the whole catalogue. Key and label only:
+    // enough to pick from, a few KB for a few hundred items.
+    $itemOptionsHtml = collect($items)
+        ->map(fn (array $item) => '<option value="' . e($item['key']) . '">' . e($item['label']) . '</option>')
+        ->implode('');
 @endphp
 
 {{-- Wide enough that the item dropdown can show the full name plus its
@@ -19,7 +24,7 @@
         Add drugs or products to the cart, then check out as a single sale.
     </p>
 
-    <form method="POST" action="{{ route('dispense.store') }}" class="space-y-5">
+    <form method="POST" action="{{ route('dispense.store') }}" autocomplete="off" data-form-type="other" class="space-y-5">
         @csrf
 
         <!-- ========================================================= -->
@@ -33,7 +38,9 @@
             </label>
 
             <div class="relative mb-4">
-                <input id="catalog-search" type="search" autocomplete="off" placeholder="Search drugs or products by name, strength, or SKU" class="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[var(--brand-primary)]/10">
+                <input id="catalog-search" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                       data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
+                       placeholder="Search drugs or products by name, strength, or SKU" class="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[var(--brand-primary)]/10">
                 <span id="catalog-search-status" class="pointer-events-none absolute right-3 top-3 text-xs text-[#64748b]"></span>
                 <div id="catalog-results" class="absolute left-0 right-0 top-full z-20 mt-1 hidden max-h-64 overflow-y-auto rounded-xl border border-[#dfe7ed] bg-white p-1 shadow-lg"></div>
             </div>
@@ -71,10 +78,10 @@
                             class="drug-select w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[42px]"
                             required
                         >
-                            {{-- Options are added by the browser as the cashier
-                                 searches below. Rendering the whole catalogue
-                                 into this select was the bulk of the page. --}}
-                            <option value="">-- Search above to pick an item --</option>
+                            {{-- Every item, so the list works on its own. The
+                                 search box above only narrows the choice. --}}
+                            <option value="">-- Select an item --</option>
+                            {!! $itemOptionsHtml !!}
                         </select>
                     </div>
 
@@ -226,6 +233,8 @@
                     <input
                         type="text"
                         name="new_customer_name"
+                        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                        data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                         class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
                     >
                 </div>
@@ -239,6 +248,8 @@
                     <input
                         type="text"
                         name="new_customer_phone"
+                        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                        data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                         class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
                     >
                 </div>
@@ -290,6 +301,8 @@
                             type="text"
                             name="condition_note"
                             placeholder="e.g. Diabetic — monthly refill"
+                            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                            data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                             class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
                         >
 
@@ -436,6 +449,8 @@
                             type="text"
                             name="payments[0][transaction_reference]"
                             placeholder="Provider txn ID"
+                            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                            data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                             class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[42px]"
                         >
 
@@ -597,10 +612,10 @@
     const catalogStatus = document.getElementById('catalog-search-status');
     const catalogResults = document.getElementById('catalog-results');
     const SEARCH_URL = @json(route('search.drug'));
+    const ITEM_URL = @json(route('item.data'));
 
-    // New lines start with the placeholder only; options are added as items
-    // are picked, for the same reason the page does not preload them.
-    const drugOptionsHtml = @json('<option value="">-- Search above to pick an item --</option>');
+    // New lines get the same list as the first one.
+    const drugOptionsHtml = @json('<option value="">-- Select an item --</option>' . $itemOptionsHtml);
 
     // Packing data for items already seen this session. Empty on load.
     const packing = @json((object) $packingData);
@@ -608,8 +623,34 @@
     function rememberItem(item) {
         packing[item.key] = {
             levels: item.levels || [],
-            price: item.price
+            price: item.price,
+            label: item.label,
+            marker: item.marker
         };
+    }
+
+    // The dropdown carries only key and label, so the rungs, price and stock
+    // marker for the picked item are fetched once and remembered for this page.
+    function loadItem(key, done) {
+        if (!key || packing[key]) {
+            done();
+            return;
+        }
+
+        fetch(ITEM_URL + '?key=' + encodeURIComponent(key), {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Could not load that item');
+                }
+                return response.json();
+            })
+            .then(rememberItem)
+            .catch(function () {
+                catalogStatus.textContent = 'Could not load that item';
+            })
+            .finally(done);
     }
 
     // Each cart line has its own <select>, so an option offered by one line is
@@ -1027,8 +1068,35 @@
                 )
             ) {
 
-                syncLineUnits(
-                    e.target.closest('.cart-line')
+                const row =
+                    e.target.closest('.cart-line');
+
+                const select =
+                    e.target;
+
+                // The dropdown carries the whole catalogue but only the
+                // picked item's rungs and price, so fetch first, then fill
+                // the unit and price boxes.
+                loadItem(
+                    select.value,
+                    function () {
+                        const info =
+                            packing[select.value];
+
+                        const option =
+                            select.selectedOptions[0];
+
+                        // Show the batch the sale will take from ("#1 - 40
+                        // left") once it is known, as the search list does.
+                        if (option && info && info.label) {
+                            option.textContent =
+                                info.marker
+                                    ? info.label + ' — ' + info.marker
+                                    : info.label;
+                        }
+
+                        syncLineUnits(row);
+                    }
                 );
 
             }
@@ -1318,6 +1386,8 @@
                         type="text"
                         name="payments[${paymentIndex}][transaction_reference]"
                         placeholder="Provider txn ID"
+                        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                        data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                         class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[42px]"
                     >
 

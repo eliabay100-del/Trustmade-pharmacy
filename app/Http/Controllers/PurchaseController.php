@@ -6,8 +6,11 @@ use App\Models\PurchaseBatch;
 use App\Models\Drug;
 use App\Models\Supplier;
 use App\Models\Branch;
+use App\Models\IssuedItem;
+use App\Models\JournalEntry;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\StockAdjustment;
 use App\Models\StockCard;
 use App\Services\AccountingService;
 use Illuminate\Http\Request;
@@ -51,6 +54,7 @@ class PurchaseController extends Controller
                 'key' => $level['key'],
                 'name' => $level['name'],
                 'factor' => max(1, (int) $level['factor']),
+                'sellable' => (bool) $level['sellable'],
             ], $drug->packingLevels()),
         ]);
 
@@ -61,6 +65,7 @@ class PurchaseController extends Controller
                 'key' => $level['key'],
                 'name' => $level['name'],
                 'factor' => max(1, (int) $level['factor']),
+                'sellable' => (bool) $level['sellable'],
             ], $product->packingLevels()),
         ]);
 
@@ -159,16 +164,23 @@ class PurchaseController extends Controller
                 $item = $line['item_type'] === 'product' ? Product::findOrFail($line['item_id']) : Drug::findOrFail($line['item_id']);
                 $isDrug = $item instanceof Drug;
 
-                if ($item->levelKeyFor($line['quantity_unit']) === null) {
+                // Buying must name a rung the item really has - the same
+                // rule the till applies to selling. A stale form that posts
+                // "strip" for a pack of loose tablets is refused rather than
+                // silently recorded as tablets.
+                $unitKey = $item->exactLevelKeyFor((string) $line['quantity_unit']);
+
+                if ($unitKey === null) {
                     throw new \Exception(
-                        $item->name . ' has no ' . $line['quantity_unit'] . ' to buy.'
+                        $item->name . ' is not bought by the ' . $line['quantity_unit']
+                        . '. It comes as ' . implode(', ', array_column($item->packingLevels(), 'name')) . '.'
                     );
                 }
 
-                $qtyBase = $item->toBaseQuantity((int) $line['quantity_received'], $line['quantity_unit']);
+                $qtyBase = $item->toBaseQuantity((int) $line['quantity_received'], $unitKey);
                 $totalCost = round((float) $line['quantity_received'] * (float) $line['cost_per_unit'], 2);
-                $costPerBase = $item->pricePerBase((float) $line['cost_per_unit'], $line['quantity_unit']);
-                $sellingPerBase = $item->pricePerBase((float) $line['selling_price_per_unit'], $line['quantity_unit']);
+                $costPerBase = $item->pricePerBase((float) $line['cost_per_unit'], $unitKey);
+                $sellingPerBase = $item->pricePerBase((float) $line['selling_price_per_unit'], $unitKey);
                 $batch = PurchaseBatch::create([
                     'drug_id' => $isDrug ? $item->id : null,
                     'product_id' => $isDrug ? null : $item->id,
@@ -177,8 +189,8 @@ class PurchaseController extends Controller
                 'batch_number' => $line['batch_number'] ?: ('B-' . now()->format('ymdHis') . '-' . mt_rand(1000, 9999)),
                     'quantity_received' => $qtyBase,
                     'quantity_remaining' => $qtyBase,
-                    'cost_per_unit' => round($costPerBase, 2),
-                    'selling_price_per_unit' => round($sellingPerBase, 2),
+                    'cost_per_unit' => round($costPerBase, 4),
+                    'selling_price_per_unit' => round($sellingPerBase, 4),
                     'expiry_date' => $line['expiry_date'] ?? null,
                     'purchase_date' => $request->purchase_date,
                     // Part A — payment fields. amount_paid uses the same
@@ -224,5 +236,56 @@ class PurchaseController extends Controller
             DB::rollBack();
             return back()->withErrors(['error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Remove a purchase that was entered by mistake.
+     *
+     * Only an untouched batch may go: the moment any of it has been sold,
+     * written off or sent back, deleting the row would orphan those records.
+     * Such a batch is corrected with a supplier return instead.
+     *
+     * The ledger entry is reversed rather than erased, so the books keep the
+     * pair and still balance.
+     */
+    public function destroy(PurchaseBatch $batch)
+    {
+        $user = auth()->user();
+
+        if ($user->branch_id && (int) $batch->branch_id !== (int) $user->branch_id) {
+            abort(403, 'You do not have access to this purchase.');
+        }
+
+        $touched = (int) $batch->quantity_remaining !== (int) $batch->quantity_received
+            || StockCard::where('purchase_batch_id', $batch->id)
+                ->where('transaction_type', '!=', 'in')
+                ->exists()
+            || IssuedItem::where('purchase_batch_id', $batch->id)->exists()
+            || StockAdjustment::where('purchase_batch_id', $batch->id)->exists();
+
+        if ($touched) {
+            return back()->withErrors([
+                'error' => 'This purchase has already moved stock (sold, written off or returned). '
+                    . 'Use Supplier return for what is left instead of deleting it.',
+            ]);
+        }
+
+        DB::transaction(function () use ($batch) {
+            $label = $batch->drug?->name ?? $batch->product?->name ?? 'item';
+
+            $entries = JournalEntry::where('reference_type', 'purchase')
+                ->where('reference_id', $batch->id)
+                ->get();
+
+            foreach ($entries as $entry) {
+                $this->accountingService->reverseEntry($entry, 'Deleted purchase: ' . $label);
+            }
+
+            StockCard::where('purchase_batch_id', $batch->id)->delete();
+            $batch->delete();
+        });
+
+        return redirect()->route('purchases.index')
+            ->with('success', 'Purchase deleted. Its stock and ledger entry were reversed.');
     }
 }

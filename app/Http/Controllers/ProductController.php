@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
@@ -25,7 +26,14 @@ class ProductController extends Controller
     }
     public function index(Request $request)
     {
-        $query = Product::with('category')->orderBy('name');
+        $query = Product::with('category')
+            ->withSum([
+                'purchaseBatches as current_stock' => fn ($batches) => $batches
+                    ->where(fn ($q) => $q
+                        ->whereNull('expiry_date')
+                        ->orWhere('expiry_date', '>=', now()->toDateString())),
+            ], 'quantity_remaining')
+            ->orderBy('name');
         if ($request->filled('q')) {
             $term = $request->string('q');
             $query->where(fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('sku', 'like', "%{$term}%"));
@@ -111,7 +119,7 @@ class ProductController extends Controller
             // Packing. Optional so older callers that only post a price and a
             // minimum still work; the model then keeps a single rung.
             'unit_top' => ['nullable', Rule::in(array_values(array_unique($tops)))],
-            'inner' => ['nullable', Rule::in(['none', 'strip', 'sachet', 'ampoule', 'bottle', 'loose'])],
+            'inner' => ['nullable', Rule::in(['none', 'strip', 'sachet', 'ampoule', 'bottle', 'vial', 'tin', 'tube', 'loose'])],
             'top_holds' => [
                 'nullable', 'integer', 'min:1', 'max:10000',
                 Rule::requiredIf(fn () => $this->holdsContents($request)),
@@ -135,6 +143,8 @@ class ProductController extends Controller
         unset($validated['inner']);
 
         if ($request->filled('unit_top')) {
+            $this->assertPackingCanExist($request);
+
             return array_merge($validated, $this->packingAttributes($request));
         }
 
@@ -149,11 +159,47 @@ class ProductController extends Controller
     {
         $top = strtolower((string) $request->input('unit_top'));
 
-        if (in_array($top, ['bottle', 'tin', 'vial', 'tube', 'piece'], true)) {
-            return false;
+        // A piece is one piece. Every other product container follows the
+        // record's own "contains" answer, the same as a drug.
+        return $top !== 'piece' && $request->input('inner', 'none') !== 'none';
+    }
+
+    /**
+     * Refuse a packing sentence that cannot mean anything.
+     *
+     * "A piece is one piece" is a complete sentence, so it is exempt. A box,
+     * bottle, tin or tube containing itself is not; that is the shape the old
+     * bug saved, and it must be corrected rather than silently collapsed.
+     */
+    private function assertPackingCanExist(Request $request): void
+    {
+        $top = strtolower((string) $request->input('unit_top'));
+
+        if ($top === 'piece') {
+            return;
         }
 
-        return $request->input('inner', 'none') !== 'none';
+        $inner = strtolower((string) $request->input('inner', 'none'));
+
+        if ($inner === 'none') {
+            return;
+        }
+
+        $base = strtolower((string) $request->input('unit_base', 'piece'));
+        $contents = in_array($inner, ['strip', 'loose'], true) ? $base : $inner;
+
+        if ($inner === 'strip' && $base === 'strip') {
+            throw ValidationException::withMessages([
+                'unit_base' => 'A strip must contain pieces, not more strips.',
+            ]);
+        }
+
+        if ($inner === $top || $contents === $top) {
+            throw ValidationException::withMessages([
+                'inner' => 'Choose something different inside the ' . $top
+                    . '. A container cannot contain itself; choose "Nothing - sold as one unit" if you sell it whole.',
+            ]);
+        }
     }
 
     /**
@@ -169,7 +215,9 @@ class ProductController extends Controller
         $perStrip = max(1, (int) $request->input('middle_holds'));
         $base = strtolower((string) $request->input('unit_base', 'piece'));
 
-        if (in_array($top, ['bottle', 'tin', 'vial', 'tube', 'piece'], true) || $inner === 'none') {
+        $contentsBase = in_array($inner, ['strip', 'loose'], true) ? $base : $inner;
+
+        if ($top === 'piece' || $inner === 'none' || $inner === $top || $contentsBase === $top) {
             return [
                 'unit_top' => $top,
                 'unit_middle' => null,

@@ -35,7 +35,13 @@ class EnsureShiftIsOpen
             return $next($request);
         }
 
-        if (ShiftOpening::currentFor($user, $this->branchId($user))) {
+        $shift = ShiftOpening::currentFor($user, $this->branchId($user));
+
+        // Reuse the lookup on the page instead of asking for the same shift
+        // a second time when the dashboard renders.
+        $request->attributes->set('current_shift', $shift);
+
+        if ($shift) {
             return $next($request);
         }
 

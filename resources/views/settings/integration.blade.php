@@ -24,6 +24,7 @@
     @endif
 
     <form method="POST" action="{{ route('settings.integration.update') }}"
+          autocomplete="off" data-form-type="other"
           class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-5">
         @csrf
         @method('PUT')
@@ -51,6 +52,8 @@
             <div class="flex gap-2">
                 <input type="text" name="payment_verifier_webhook_secret"
                        value="{{ old('payment_verifier_webhook_secret', $settings['payment_verifier_webhook_secret']) }}"
+                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                       data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                        placeholder="e.g. whsec_a1b2c3d4..."
                        @error('payment_verifier_webhook_secret') aria-invalid="true" @enderror
                        class="flex-1 border border-gray-200 rounded-lg px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30">

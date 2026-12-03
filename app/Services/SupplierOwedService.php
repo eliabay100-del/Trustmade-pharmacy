@@ -33,8 +33,14 @@ class SupplierOwedService
     public function supplierSummary(?int $branchId, int $soonDays = 7): array
     {
         // Outstanding lines: pay-later purchases not fully settled.
-        $lines = $this->openLinesQuery($branchId)->get();
+        return $this->summariseLines($this->openLinesQuery($branchId)->get(), $soonDays);
+    }
 
+    /**
+     * @param  \Illuminate\Support\Collection<int, PurchaseBatch>  $lines
+     */
+    protected function summariseLines($lines, int $soonDays): array
+    {
         return $lines->groupBy('supplier_id')->map(function ($supplierLines, $supplierId) use ($soonDays) {
             $owed = $supplierLines->sum(fn ($l) => max(0, round((float) $l->total_cost - (float) $l->amount_paid, 2)));
             $nearestDue = $supplierLines->map->due_date->filter()->sort()->first();
@@ -103,9 +109,11 @@ class SupplierOwedService
 
     protected function computeReminderData(?int $branchId, int $soonDays): array
     {
-        $today = now()->startOfDay();
+        // Both the supplier summary and the invoice list need the same open
+        // purchase lines. Read them once instead of running the query twice.
+        $lines = $this->openLinesQuery($branchId)->get();
 
-        $groups = collect($this->supplierSummary($branchId, $soonDays));
+        $groups = collect($this->summariseLines($lines, $soonDays));
 
         $overdue = $groups->filter(fn ($s) => $s['status'] === 'overdue')->values()->all();
         $dueSoon = $groups->filter(fn ($s) => $s['status'] === 'soon')->values()->all();
@@ -114,7 +122,7 @@ class SupplierOwedService
         // explicit string key (collection group keys are cast to strings,
         // so a raw array key would break when a value inside is null).
         $invoices = collect();
-        foreach ($this->openLinesQuery($branchId)->get()->groupBy(fn ($l) => ((int) $l->supplier_id).'|'.($l->purchase_ref ?? ('BATCH-'.$l->id))) as $key => $group) {
+        foreach ($lines->groupBy(fn ($l) => ((int) $l->supplier_id).'|'.($l->purchase_ref ?? ('BATCH-'.$l->id))) as $key => $group) {
             [$supplierId, $ref] = explode('|', (string) $key, 2);
             $balance = $group->sum(fn ($l) => max(0, round((float) $l->total_cost - (float) $l->amount_paid, 2)));
             if ($balance <= 0) {

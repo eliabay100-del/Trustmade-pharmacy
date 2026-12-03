@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class Branch extends Model
 {
@@ -17,6 +18,14 @@ class Branch extends Model
         'updated_at' => 'datetime'
     ];
 
+    protected static function booted(): void
+    {
+        // The single branch is read on almost every request. Keep it for an
+        // hour, and drop the cached copy the moment it is edited.
+        static::saved(fn () => Cache::forget('branch.current'));
+        static::deleted(fn () => Cache::forget('branch.current'));
+    }
+
     /**
      * This is a single-branch install. Branch management (the CRUD screen and
      * every branch picker) was removed, but the branch_id columns were kept so
@@ -26,7 +35,32 @@ class Branch extends Model
      */
     public static function current(): ?self
     {
-        return static::query()->orderBy('id')->first();
+        $cached = Cache::get('branch.current');
+
+        // Cache only the attributes, never the Eloquent object. Laravel's
+        // default cache config refuses to unserialize PHP classes, so a
+        // cached model comes back as __PHP_Incomplete_Class.
+        if (is_array($cached)) {
+            return (new static)->newFromBuilder($cached);
+        }
+
+        // An older deploy may have stored the model itself. Use it when the
+        // host allows object unserialization, otherwise drop it and re-read.
+        if ($cached instanceof self) {
+            return $cached;
+        }
+
+        if ($cached !== null) {
+            Cache::forget('branch.current');
+        }
+
+        $branch = static::query()->orderBy('id')->first();
+
+        if ($branch) {
+            Cache::put('branch.current', $branch->getAttributes(), 3600);
+        }
+
+        return $branch;
     }
 
     /**

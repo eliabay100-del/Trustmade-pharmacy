@@ -1,9 +1,11 @@
 @php
     // PART D — branding from settings (never hard-coded; falls back to config default).
-    $brandName = \App\Models\Setting::value('business_name', config('pmas.default_business_name'));
-    $brandPrimary = \App\Models\Setting::value('brand_primary_color', config('pmas.default_brand_primary_color'));
-    $brandAccent = \App\Models\Setting::value('brand_accent_color', config('pmas.default_brand_accent_color'));
-    $brandLogo = \App\Models\Setting::logoPath();
+    // One cache read for all four values instead of four separate reads.
+    $settings = \App\Models\Setting::allCached();
+    $brandName = $settings['business_name'] ?? config('pmas.default_business_name');
+    $brandPrimary = $settings['brand_primary_color'] ?? config('pmas.default_brand_primary_color');
+    $brandAccent = $settings['brand_accent_color'] ?? config('pmas.default_brand_accent_color');
+    $brandLogo = \App\Models\Setting::logoPath($settings['logo_path'] ?? null);
 @endphp
 <!DOCTYPE html>
 {{-- Part D: brand colors applied through CSS variables. --}}
@@ -13,6 +15,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="{{ $brandPrimary }}">
     <meta name="robots" content="noindex, nofollow">
+    {{-- The desktop sidebar folds to a rail. The choice is read before the
+         first paint so a collapsed menu never flashes open on every page. --}}
+    <script>
+    (function () {
+        try {
+            if (localStorage.getItem('pmas.sidebarCollapsed') === '1') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
+        } catch (e) {}
+    })();
+    </script>
+    <style>
+        /* Desktop fold: width only. Mobile keeps the existing off-canvas menu. */
+        .sidebar-fold-open { display: none; }
+        @media (min-width: 1024px) {
+            aside[data-mobile-sidebar] { transition: width .2s ease, transform .2s ease; }
+            html.sidebar-collapsed aside[data-mobile-sidebar] { width: 4rem !important; }
+            html.sidebar-collapsed aside[data-mobile-sidebar] > div:first-child { padding-left: .5rem; padding-right: .5rem; }
+            html.sidebar-collapsed aside[data-mobile-sidebar] .sidebar-full { display: none !important; }
+            html.sidebar-collapsed aside[data-mobile-sidebar] .sidebar-fold-open { display: flex !important; }
+            html.sidebar-collapsed .app-shell-main { padding-left: 4rem !important; }
+            .app-shell-main { transition: padding-left .2s ease; }
+        }
+        @media (max-width: 1023.98px) {
+            .sidebar-fold-close, .sidebar-fold-open { display: none !important; }
+        }
+    </style>
     @include('partials.head-icons')
     <title>{{ $brandName }} - Pharmacy System</title>
     <meta name="description" content="{{ $brandName }} pharmacy operations: medicines, retail products, stock, sales and suppliers.">
@@ -49,10 +78,11 @@
 
     {{-- Sidebar --}}
     <aside
+        id="app-sidebar"
         data-mobile-sidebar class="fixed top-0 left-0 h-full w-64 text-[#B9C2D0] z-40 transform transition-transform duration-200 ease-in-out -translate-x-full lg:translate-x-0 flex flex-col shadow-[8px_0_24px_rgba(16,27,45,0.08)]" style="background-color: var(--brand-accent);">
 
         <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
+            <a href="{{ route('dashboard') }}" class="sidebar-full flex items-center gap-2">
                 @if($brandLogo)
                     <img src="{{ Storage::url($brandLogo) }}" alt="{{ $brandName }} logo" class="h-8 w-8 object-contain rounded-lg bg-white p-0.5">
                 @else
@@ -60,15 +90,27 @@
                 @endif
                 <span class="text-white font-bold text-lg tracking-tight">{{ $brandName }}</span>
             </a>
-            <button data-sidebar-close class="lg:hidden text-white/60 hover:text-white focus:outline-none" aria-label="Close menu">
+            <div class="sidebar-full flex items-center gap-1">
+                <button type="button" data-sidebar-fold aria-controls="app-sidebar" aria-expanded="true" class="sidebar-fold-close inline-flex items-center justify-center text-white/60 hover:text-white focus:outline-none p-2 rounded" aria-label="Collapse menu">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <button data-sidebar-close class="lg:hidden text-white/60 hover:text-white focus:outline-none" aria-label="Close menu">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <button type="button" data-sidebar-unfold aria-controls="app-sidebar" aria-expanded="false" class="sidebar-fold-open mx-auto inline-flex items-center justify-center text-white/60 hover:text-white focus:outline-none p-2 rounded" aria-label="Expand menu">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
             </button>
         </div>
 
         {{-- data-sidebar-nav: the element that actually scrolls (Part E) --}}
-        <nav data-sidebar-nav class="flex-1 overflow-y-auto px-3 py-4 space-y-6 text-sm">
+        <nav data-sidebar-nav class="sidebar-full flex-1 overflow-y-auto px-3 py-4 space-y-6 text-sm">
 
             {{-- Overview --}}
             <x-nav-section label="Overview" :routes="['dashboard']">
@@ -201,7 +243,7 @@
             </x-nav-section>
         </nav>
 
-        <div class="border-t border-white/10 px-4 py-4">
+        <div class="sidebar-full border-t border-white/10 px-4 py-4">
             <a href="{{ route('profile.show') }}" class="flex items-center gap-2 mb-3 hover:bg-white/5 -mx-2 px-2 py-1.5 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
                 <span class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
                     {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
@@ -299,10 +341,31 @@
         window.addEventListener('pagehide', save);
     })();
     </script>
+
+    {{-- Desktop fold toggle. The saved choice is applied in <head>; this only
+         flips it and remembers the new value. --}}
+    <script>
+    (function () {
+        var root = document.documentElement;
+        var fold = document.querySelector('[data-sidebar-fold]');
+        var unfold = document.querySelector('[data-sidebar-unfold]');
+        if (!fold || !unfold) return;
+
+        function setCollapsed(collapsed) {
+            root.classList.toggle('sidebar-collapsed', collapsed);
+            try { localStorage.setItem('pmas.sidebarCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+            fold.setAttribute('aria-expanded', String(!collapsed));
+            unfold.setAttribute('aria-expanded', String(!collapsed));
+        }
+
+        fold.addEventListener('click', function () { setCollapsed(true); });
+        unfold.addEventListener('click', function () { setCollapsed(false); });
+    })();
+    </script>
     @endauth
 
     {{-- Main content --}}
-    <div class="{{ auth()->check() ? 'lg:pl-64' : '' }} flex min-h-screen flex-col">
+    <div class="{{ auth()->check() ? 'lg:pl-64 app-shell-main' : '' }} flex min-h-screen flex-col">
         <main class="px-4 py-6 sm:px-6 lg:px-8 max-w-[1440px] mx-auto w-full flex-1">
             @if(session('success'))
                 <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg mb-4 text-sm">
@@ -329,5 +392,7 @@
                class="font-semibold text-[var(--brand-primary)] hover:underline">{{ config('pmas.vendor_name') }}</a>
         </footer>
     </div>
+
+    @include('partials.no-browser-autofill')
 </body>
 </html>

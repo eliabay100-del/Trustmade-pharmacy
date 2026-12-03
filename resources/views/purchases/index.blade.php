@@ -22,7 +22,8 @@
                 <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Batch #</th>
                 <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Drug</th>
                 <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Supplier</th>
-                <th class="px-5 py-3 text-right text-xs font-semibold text-[#64748b] uppercase tracking-wide">Qty Remaining</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold text-[#64748b] uppercase tracking-wide">Purchased</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold text-[#64748b] uppercase tracking-wide">Remaining</th>
                 <th class="px-5 py-3 text-right text-xs font-semibold text-[#64748b] uppercase tracking-wide">Cost/Unit</th>
                 <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Paying</th>
                 <th class="px-5 py-3 text-left text-xs font-semibold text-[#64748b] uppercase tracking-wide">Status</th>
@@ -40,7 +41,8 @@
                     <td class="px-5 py-3.5 text-sm font-mono text-[#64748b]">{{ $batch->batch_number }}</td>
                     <td class="px-5 py-3.5 text-sm font-medium text-[#1E2530]">{{ $batch->drug->name ?? $batch->product->name ?? '—' }}</td>
                     <td class="px-5 py-3.5 text-sm text-[#64748b]">{{ $batch->supplier->name ?? '—' }}</td>
-                    <td class="px-5 py-3.5 text-sm text-right text-[#1E2530]">{{ $batch->drug ? $batch->drug->describeQuantity($batch->quantity_remaining) : $batch->quantity_remaining . ' units' }}</td>
+                    <td class="px-5 py-3.5 text-sm text-right text-[#64748b]">{{ ($batch->drug ?? $batch->product)?->describeQuantity($batch->quantity_received) ?? $batch->quantity_received . ' units' }}</td>
+                    <td class="px-5 py-3.5 text-sm text-right text-[#1E2530]">{{ ($batch->drug ?? $batch->product)?->describeQuantity($batch->quantity_remaining) ?? $batch->quantity_remaining . ' units' }}</td>
                     <td class="px-5 py-3.5 text-sm text-right text-[#64748b]">ETB {{ number_format($batch->cost_per_unit, 2) }}</td>
                     {{-- Part A: how this purchase is being paid (plain language). --}}
                     <td class="px-5 py-3.5 text-sm text-[#64748b]">
@@ -72,9 +74,22 @@
                             <span class="text-[#64748b]">Not tracked</span>
                         @endif
                     </td>
-                    <td class="px-5 py-3.5 text-sm text-right">
+                    <td class="px-5 py-3.5 text-sm text-right whitespace-nowrap">
                         @if($batch->quantity_remaining > 0)
                             <a href="{{ route('returns.supplier.create', ['batch_id' => $batch->id]) }}" class="text-[var(--brand-primary)] hover:underline">Return</a>
+                        @endif
+
+                        {{-- Only an untouched purchase can be removed. Once any of
+                             it has moved, the row is history and a supplier return
+                             is the correct correction. --}}
+                        @if(auth()->user()->role === 'owner_admin'
+                            && (int) $batch->quantity_remaining === (int) $batch->quantity_received)
+                            <form method="POST" action="{{ route('purchases.destroy', $batch) }}" class="inline"
+                                  onsubmit="return confirm('Delete this purchase? The stock and its ledger entry will be reversed. Only do this for a mistaken or test entry.');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-red-600 hover:underline {{ $batch->quantity_remaining > 0 ? 'ml-3' : '' }}">Delete</button>
+                            </form>
                         @endif
                     </td>
                 </tr>

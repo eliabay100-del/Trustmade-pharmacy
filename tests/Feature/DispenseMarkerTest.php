@@ -48,6 +48,9 @@ class DispenseMarkerTest extends TestCase
             'name' => 'Paracetamol',
             'strength' => '500mg',
             'category_id' => DrugCategory::create(['name' => 'Pain relief'])->id,
+            'unit_top' => 'pack',
+            'top_holds' => 10,
+            'unit_base' => 'tablet',
         ]);
         $this->clerk = User::create([
             'name' => 'Clerk',

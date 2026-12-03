@@ -51,7 +51,7 @@ class StockAdjustmentController extends Controller
         $request->validate([
             'purchase_batch_id' => 'required|exists:purchase_batches,id',
             'quantity' => 'required|integer|min:1',
-            'quantity_unit' => 'required|in:tablet,strip,pack',
+            'quantity_unit' => 'required|string|max:32',
             'reason' => 'required|in:' . implode(',', array_keys(StockAdjustment::REASONS)),
             'notes' => 'required_if:reason,other|nullable|string|max:255',
         ]);
@@ -71,7 +71,16 @@ class StockAdjustmentController extends Controller
         }
 
         try {
-            $qtyBase = $item->toBaseQuantity((int) $request->quantity, $request->quantity_unit);
+            // The unit is one of the rungs this item is actually packed in
+            // (pack, strip, capsule, bottle...), not a fixed tablet/strip/pack.
+            $unitKey = $item->exactLevelKeyFor((string) $request->quantity_unit);
+            if ($unitKey === null) {
+                return back()->withErrors([
+                    'quantity_unit' => 'That unit is not part of how this item is packed.',
+                ])->withInput();
+            }
+
+            $qtyBase = $item->toBaseQuantity((int) $request->quantity, $unitKey);
 
             $adjustment = DB::transaction(function () use ($request, $user, $batch, $qtyBase) {
                 $adjustment = $this->inventoryService->writeOff(

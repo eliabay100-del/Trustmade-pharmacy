@@ -6,8 +6,8 @@
     <a href="{{ route('drugs.create') }}" class="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-dark)] text-white font-bold py-2 px-4 rounded-lg text-sm">+ Add New Drug</a>
 </div>
 
-<form method="GET" class="bg-white rounded-xl border border-gray-100 p-4 mb-4 flex flex-wrap gap-3">
-    <input name="q" value="{{ request('q') }}" placeholder="Search drugs" class="flex-1 min-w-[220px] border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
+<form method="GET" autocomplete="off" data-form-type="other" class="bg-white rounded-xl border border-gray-100 p-4 mb-4 flex flex-wrap gap-3">
+    <input name="q" value="{{ request('q') }}" placeholder="Search drugs" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other" class="flex-1 min-w-[220px] border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
     <select name="category_id" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm"><option value="">All categories</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected(request('category_id') == $category->id)>{{ $category->name }}</option>@endforeach</select>
     <select name="kind" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
         <option value="">All types</option>
@@ -52,8 +52,14 @@
                     <td class="px-5 py-3.5 text-sm">
                         <span class="bg-purple-100 text-purple-700 text-xs font-semibold px-2 py-1 rounded-full">{{ $drug->category->name ?? '—' }}</span>
                     </td>
-                    <td class="px-5 py-3.5 text-sm text-[#64748b]">{{ $drug->packingSummary() }}</td>
-                    <td class="px-5 py-3.5 text-sm text-right {{ $drug->isBelowMinimum($drug->current_stock ?? 0) ? 'text-amber-600 font-semibold' : 'text-[#1E2530]' }}">{{ $drug->describeQuantity($drug->current_stock ?? 0) }}</td>
+                    <td class="px-5 py-3.5 text-sm text-[#64748b]">
+                        <div>{{ $drug->packingSummary() }}</div>
+                        @php $soldAs = collect($drug->sellableLevels())->pluck('name')->map(fn ($name) => ucfirst($name)); @endphp
+                        <div class="mt-0.5 text-xs text-[#94a3b8]">
+                            {{ $soldAs->isEmpty() ? 'Nothing ticked to sell' : 'Sells: ' . $soldAs->implode(', ') }}
+                        </div>
+                    </td>
+                    <td class="px-5 py-3.5 text-sm text-right {{ $drug->isBelowMinimum($drug->current_stock ?? 0) ? 'text-amber-600 font-semibold' : 'text-[#1E2530]' }}" title="{{ $drug->describeQuantity($drug->current_stock ?? 0) }}">{{ $drug->describeStock($drug->current_stock ?? 0) }}</td>
                     <td class="px-5 py-3.5 text-sm text-right whitespace-nowrap">
                         <a href="{{ route('drugs.edit', $drug->id) }}" class="text-[var(--brand-primary)] hover:underline mr-3">Edit</a>
                         <form action="{{ route('drugs.destroy', $drug->id) }}" method="POST" class="inline"

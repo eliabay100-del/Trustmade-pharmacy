@@ -47,13 +47,10 @@ class DispenseController extends Controller
     /**
      * The sale screen.
      *
-     * Deliberately does not load the catalogue. It used to render one
-     * <option> per drug and build a JSON packing map covering every row, which
-     * measured at roughly 450 KB and 1.2 seconds with 800 drugs - growing
-     * linearly, on the screen a cashier opens all day, on the slowest
-     * connection the pharmacy has. Items are now found through searchDrug() as
-     * the cashier types, and that endpoint returns the same packing, marker
-     * and shelf-price data for the handful of rows that actually match.
+     * The item dropdown lists the whole catalogue, because that is how the
+     * counter is used: open the list and pick. It carries only each item's key
+     * and label, so the page stays small; the packing rungs, shelf price and
+     * stock marker are fetched the moment an item is picked.
      */
     public function create()
     {
@@ -61,13 +58,90 @@ class DispenseController extends Controller
         $paymentMethods = Payment::METHODS;
         $recurringCustomers = Customer::where('is_recurring', true)->orderBy('name')->get();
 
-        // Only used to decide whether to show the "nothing in the catalogue
-        // yet" nudge on a fresh install. The catalogue itself is not loaded, so
-        // this has to be answered on its own - but an EXISTS is cheap next to
-        // the page it saves.
-        $hasCatalogueItems = Drug::exists() || Product::where('active', true)->exists();
+        // Key and label only - 150 options is a few KB, while the levels,
+        // prices and markers for all of them would be the bulk of the page.
+        $items = Drug::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'strength'])
+            ->map(fn (Drug $drug) => [
+                'key' => 'drug:' . $drug->id,
+                'label' => trim($drug->name . ($drug->strength ? ' (' . $drug->strength . ')' : '')),
+            ])
+            ->concat(
+                Product::query()
+                    ->where('active', true)
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'sku'])
+                    ->map(fn (Product $product) => [
+                        'key' => 'product:' . $product->id,
+                        'label' => $product->name . ($product->sku ? ' (' . $product->sku . ')' : ''),
+                    ])
+            )
+            ->values();
 
-        return view('dispense.create', compact('recurringCustomers', 'branchId', 'paymentMethods', 'hasCatalogueItems'));
+        $hasCatalogueItems = $items->isNotEmpty();
+
+        return view('dispense.create', compact('recurringCustomers', 'branchId', 'paymentMethods', 'hasCatalogueItems', 'items'));
+    }
+
+    /**
+     * One catalogue row in the shape the sale screen consumes, fetched when an
+     * item is picked from the dropdown.
+     */
+    public function itemData(Request $request)
+    {
+        $key = (string) $request->query('key', '');
+
+        // No key is an empty answer rather than an error, the same way the
+        // search endpoint treats a blank term.
+        if ($key === '') {
+            return response()->json([]);
+        }
+
+        $parts = explode(':', $key, 2);
+
+        if (count($parts) !== 2 || ! ctype_digit($parts[1])) {
+            return response()->json(['error' => 'Unknown item'], 404);
+        }
+
+        [$type, $id] = $parts;
+        $branchId = auth()->user()->branch_id ?: Branch::current()?->id;
+
+        if ($type === 'drug') {
+            $drug = Drug::find((int) $id);
+
+            if (! $drug) {
+                return response()->json(['error' => 'Unknown item'], 404);
+            }
+
+            return response()->json($this->catalogEntry(
+                $key,
+                $drug->name,
+                $drug->strength,
+                $drug->sellableLevels(),
+                $this->inventoryService->dispenseMarkers('drug', [$drug->id], $branchId)[$drug->id] ?? null,
+                $this->inventoryService->shelfPrices('drug', [$drug->id], $branchId)[$drug->id] ?? null
+            ));
+        }
+
+        if ($type === 'product') {
+            $product = Product::find((int) $id);
+
+            if (! $product) {
+                return response()->json(['error' => 'Unknown item'], 404);
+            }
+
+            return response()->json($this->catalogEntry(
+                $key,
+                $product->name,
+                null,
+                $product->sellableLevels(),
+                $this->inventoryService->dispenseMarkers('product', [$product->id], $branchId)[$product->id] ?? null,
+                $this->inventoryService->shelfPrices('product', [$product->id], $branchId)[$product->id] ?? null
+            ));
+        }
+
+        return response()->json(['error' => 'Unknown item'], 404);
     }
 
     public function store(Request $request)
@@ -200,7 +274,7 @@ class DispenseController extends Controller
                     if ($discountPerBase > 0) {
                         // Name the rung only when it is not the smallest one;
                         // "3 tablets" needs no explanation, "2 strips" does.
-                        $unitIsBase = $itemModel->levelKeyFor($item['unit']) === 'base'
+                        $unitIsBase = $itemModel->exactLevelKeyFor($item['unit']) === 'base'
                             || count($itemModel->packingLevels()) === 1;
 
                         $discountRows[] = [

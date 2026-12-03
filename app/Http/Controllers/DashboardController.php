@@ -80,7 +80,7 @@ class DashboardController extends Controller
     /** What someone gets before they have ever opened the picker. */
     public const DEFAULT_SHORTCUTS = ['sale', 'purchase', 'adjust'];
 
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
         $branchId = $user->branch_id;
@@ -138,7 +138,7 @@ class DashboardController extends Controller
             )->distinct('pb.drug_id')->count('pb.drug_id');
 
             $todaySales = $scope(DB::table('issued_items'))
-                ->whereDate('issue_date', Carbon::today())
+                ->where('issue_date', Carbon::today()->toDateString())
                 ->sum('total_amount');
 
             $totalProducts = $scope(DB::table('purchase_batches'))
@@ -183,13 +183,15 @@ class DashboardController extends Controller
         $supplierReminders = null;
         $billsDue = collect();
         if ($user->role === 'owner_admin') {
+            $alertDays = max(1, (int) \App\Models\Setting::value('supplier_alert_days', '7'));
+
             $supplierReminders = app(\App\Services\SupplierOwedService::class)
-                ->reminderData($branchId, max(1, (int) \App\Models\Setting::value('supplier_alert_days', '7')));
+                ->reminderData($branchId, $alertDays);
 
             // Monthly bills due (or overdue). Same helper as the Alerts page
             // and the sidebar badge, so the three can never disagree.
             try {
-                $billsDue = \App\Models\Expense::dueBills($branchId, max(1, (int) \App\Models\Setting::value('supplier_alert_days', '7')));
+                $billsDue = \App\Models\Expense::dueBillsCached($branchId, $alertDays);
             } catch (\Throwable $e) {
                 $billsDue = collect();
             }
@@ -199,13 +201,13 @@ class DashboardController extends Controller
             'supplierReminders' => $supplierReminders,
             'billsDue' => $billsDue,
             'expiryDays' => $expiryDays,
-            // For the End shift button. Not cached: it changes when the shift
-            // starts and ends, and a stale answer would send someone to close a
-            // shift they are not on.
-            'shift' => \App\Models\ShiftOpening::currentFor(
-                $user,
-                $branchId ?: \App\Models\Branch::current()?->id
-            ),
+            // For the End shift button. The middleware already looked it up
+            // for this request, so reuse that answer when it is there.
+            'shift' => $request->attributes->get('current_shift')
+                ?? \App\Models\ShiftOpening::currentFor(
+                    $user,
+                    $branchId ?: \App\Models\Branch::current()?->id
+                ),
             // Only the owner can take a backup, so only the owner is told
             // about a lapsed one. Null means nothing to say.
             'backupWarning' => $user->role === 'owner_admin' ? BackupHealth::message() : null,

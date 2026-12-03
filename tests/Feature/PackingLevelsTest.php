@@ -198,6 +198,221 @@ class PackingLevelsTest extends TestCase
         $this->assertSame('41 bottles', $drug->describeQuantity(41));
     }
 
+    /**
+     * A tin or a tube is still a container, not a synonym for "sold whole".
+     * The invoices describe a tin of 30 tablets and a tube of 20 tablets, and
+     * the form must write those counts rather than quietly collapsing them.
+     */
+    public function test_the_form_keeps_countable_contents_in_a_tin_or_tube(): void
+    {
+        foreach ([
+            ['Tin of Folic Acid', 'tin', 30],
+            ['Tube of Calci-Denk', 'tube', 20],
+        ] as [$name, $container, $count]) {
+            $this->actingAs($this->owner)->post(route('drugs.store'), [
+                'name' => $name,
+                'category_id' => $this->category->id,
+                'unit_top' => $container,
+                'inner' => 'loose',
+                'top_holds' => $count,
+                'unit_base' => 'tablet',
+                'sell_base' => '1',
+                'minimum_stock_level' => 1,
+            ])->assertRedirect(route('drugs.index'));
+
+            $drug = Drug::where('name', $name)->firstOrFail();
+
+            $this->assertSame($container, $drug->unit_top, $name);
+            $this->assertNull($drug->unit_middle, $name);
+            $this->assertSame('tablet', $drug->unit_base, $name);
+            $this->assertSame($count, $drug->top_holds, $name);
+            $this->assertSame($count, $drug->unitsPerTop(), $name);
+            $this->assertSame(
+                [
+                    ['key' => 'top', 'name' => $container, 'factor' => $count, 'sellable' => true],
+                    ['key' => 'base', 'name' => 'tablet', 'factor' => 1, 'sellable' => true],
+                ],
+                $drug->packingLevels(),
+                $name
+            );
+        }
+    }
+
+    /** Editing an imported tin must not turn 30 tablets into one tin. */
+    public function test_editing_a_tin_keeps_its_tablet_rung(): void
+    {
+        $drug = $this->drug([
+            'name' => 'Folic Acid',
+            'unit_top' => 'tin',
+            'unit_middle' => null,
+            'unit_base' => 'tablet',
+            'top_holds' => 30,
+            'minimum_stock_level' => 1,
+        ]);
+
+        $this->assertSame('loose', $drug->packingFormState()['inner']);
+
+        $this->actingAs($this->owner)->put(route('drugs.update', $drug), [
+            'name' => 'Folic Acid',
+            'category_id' => $this->category->id,
+            'unit_top' => 'tin',
+            'inner' => 'loose',
+            'top_holds' => 30,
+            'unit_base' => 'tablet',
+            'sell_base' => '1',
+            'minimum_stock_level' => 1,
+        ])->assertRedirect(route('drugs.index'));
+
+        $drug->refresh();
+
+        $this->assertSame('tin', $drug->unit_top);
+        $this->assertSame('tablet', $drug->unit_base);
+        $this->assertSame(30, $drug->top_holds);
+        $this->assertSame(30, $drug->unitsPerTop());
+        $this->assertSame('Tin of 30 tablets', $drug->packingSummary());
+    }
+
+    /** A pack of vials says "vials", not "loose items". */
+    public function test_the_form_stores_a_pack_of_vials_as_vials(): void
+    {
+        $this->actingAs($this->owner)->post(route('drugs.store'), [
+            'name' => 'Cefe-Denk',
+            'category_id' => $this->category->id,
+            'unit_top' => 'pack',
+            'inner' => 'vial',
+            'top_holds' => 20,
+            'sell_base' => '1',
+            'minimum_stock_level' => 1,
+        ])->assertRedirect(route('drugs.index'));
+
+        $drug = Drug::where('name', 'Cefe-Denk')->firstOrFail();
+
+        $this->assertSame('pack', $drug->unit_top);
+        $this->assertSame('vial', $drug->unit_base);
+        $this->assertSame(20, $drug->unitsPerTop());
+        $this->assertSame(
+            [
+                ['key' => 'top', 'name' => 'pack', 'factor' => 20, 'sellable' => true],
+                ['key' => 'base', 'name' => 'vial', 'factor' => 1, 'sellable' => true],
+            ],
+            $drug->packingLevels()
+        );
+        $this->assertSame('vial', $drug->packingFormState()['inner']);
+        $this->assertSame('Pack of 20 vials', $drug->packingSummary());
+    }
+
+    /** Irregular plurals are read on the shelf, not in a grammar book. */
+    public function test_irregular_units_are_pluralised_correctly(): void
+    {
+        $suppository = $this->drug([
+            'name' => 'Suppository Pack',
+            'unit_top' => 'pack',
+            'unit_base' => 'suppository',
+            'top_holds' => 10,
+        ]);
+
+        $this->assertSame('5 suppositories', $suppository->describeQuantity(5));
+        $this->assertSame('Pack of 10 suppositories', $suppository->packingSummary());
+
+        $pessary = $this->drug([
+            'name' => 'Pessary Pack',
+            'unit_top' => 'pack',
+            'unit_base' => 'pessary',
+            'top_holds' => 6,
+        ]);
+
+        $this->assertSame('3 pessaries', $pessary->describeQuantity(3));
+        $this->assertSame('Pack of 6 pessaries', $pessary->packingSummary());
+    }
+
+    /**
+     * The form offers "Bottle containing Bottles" if an old value is still
+     * selected. That is not a packing chain, and must not be turned into one.
+     */
+    public function test_the_form_refuses_a_container_that_contains_itself(): void
+    {
+        foreach (['bottle', 'vial', 'tin', 'tube'] as $container) {
+            $this->actingAs($this->owner)->post(route('drugs.store'), [
+                'name' => 'Impossible ' . $container,
+                'category_id' => $this->category->id,
+                'unit_top' => $container,
+                'inner' => $container,
+                'top_holds' => 10,
+                'unit_base' => 'tablet',
+                'minimum_stock_level' => 1,
+            ])->assertSessionHasErrors('inner');
+
+            $this->assertDatabaseMissing('drugs', ['name' => 'Impossible ' . $container]);
+        }
+    }
+
+    /**
+     * Imported data can contain the same word on two rungs. The shelf reading
+     * must stay unique and the total conversion must not be lost.
+     */
+    public function test_a_duplicate_middle_unit_is_collapsed_without_losing_its_factor(): void
+    {
+        $drug = $this->drug([
+            'name' => 'Duplicate Strip',
+            'unit_top' => 'box',
+            'unit_middle' => 'strip',
+            'unit_base' => 'strip',
+            'top_holds' => 4,
+            'middle_holds' => 12,
+        ]);
+
+        $this->assertNull($drug->unit_middle);
+        $this->assertSame(48, $drug->top_holds);
+        $this->assertSame(
+            [
+                ['key' => 'top', 'name' => 'box', 'factor' => 48, 'sellable' => true],
+                ['key' => 'base', 'name' => 'strip', 'factor' => 1, 'sellable' => true],
+            ],
+            $drug->packingLevels()
+        );
+    }
+
+    /** An imported container holding itself is one countable unit, not thirty. */
+    public function test_a_container_holding_itself_collapses_to_one_rung(): void
+    {
+        $drug = $this->drug([
+            'name' => 'Self Tin',
+            'unit_top' => 'tin',
+            'unit_middle' => null,
+            'unit_base' => 'tin',
+            'top_holds' => 30,
+        ]);
+
+        $this->assertNull($drug->top_holds);
+        $this->assertSame(1, $drug->unitsPerTop());
+        $this->assertSame(['tin'], array_column($drug->packingLevels(), 'name'));
+        $this->assertSame('none', $drug->packingFormState()['inner']);
+        $this->assertSame('30 tins', $drug->describeQuantity(30));
+    }
+
+    /**
+     * If an import loses the "one pack holds X" count, showing a 1:1 pack is
+     * worse than showing the unit stock is actually stored in. The form then
+     * asks for the missing count before it can be saved.
+     */
+    public function test_a_count_without_a_container_falls_back_to_the_base_unit(): void
+    {
+        $drug = $this->drug([
+            'name' => 'Missing Count',
+            'unit_top' => 'pack',
+            'unit_middle' => null,
+            'unit_base' => 'tablet',
+            'top_holds' => null,
+        ]);
+
+        $this->assertSame(1, $drug->unitsPerTop());
+        $this->assertSame(
+            [['key' => 'base', 'name' => 'tablet', 'factor' => 1, 'sellable' => true]],
+            $drug->packingLevels()
+        );
+        $this->assertSame('', $drug->packingFormState()['top_holds']);
+    }
+
     public function test_the_form_refuses_a_pack_that_holds_nothing_specified(): void
     {
         $this->actingAs($this->owner)->post(route('drugs.store'), [

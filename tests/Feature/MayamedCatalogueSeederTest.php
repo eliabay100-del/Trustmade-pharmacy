@@ -160,12 +160,22 @@ class MayamedCatalogueSeederTest extends TestCase
         $this->assertSame(100, $dizinil->unitsPerTop());
         $this->assertSame(10, $dizinil->packingLevels()[1]['factor']);
 
-        // A tin is a container: Folic Acid is sold as the tin, whole.
+        // A tin is a container, but it holds tablets. The tablet is the base
+        // unit: buying one tin is 30 tablets, not one unit.
         $folic = Drug::where('name', 'Folic Acid')->firstOrFail();
         $this->assertSame(
-            [['key' => 'top', 'name' => 'tin', 'factor' => 1, 'sellable' => true]],
+            [
+                ['key' => 'top', 'name' => 'tin', 'factor' => 30, 'sellable' => true],
+                ['key' => 'base', 'name' => 'tablet', 'factor' => 1, 'sellable' => true],
+            ],
             $folic->packingLevels()
         );
+
+        // "1*10": one strip of ten. A pack is ten tablets, not ten packs.
+        $imatox = Drug::where('name', 'Imatox')->firstOrFail();
+        $this->assertSame(10, $imatox->unitsPerTop());
+        $this->assertSame(10, $imatox->packingLevels()[1]['factor']);
+        $this->assertSame('tablet', $imatox->packingLevels()[2]['name']);
 
         // "of 20 vials": Cefe-Denk is a pack of 20 vials, and a vial can be
         // sold on its own.
@@ -203,12 +213,31 @@ class MayamedCatalogueSeederTest extends TestCase
     }
 
     /**
+     * "500 mg" and "500mg" are one tablet. Matching the raw strings is how a
+     * second Metformin appeared beside the first: the demo catalogue spelled it
+     * with a space and the invoice did not.
+     */
+    public function test_a_strength_spelled_differently_is_still_the_same_drug(): void
+    {
+        $category = DrugCategory::create(['name' => 'Chronic Care']);
+
+        Drug::create([
+            'name' => 'Metformin', 'strength' => '500 mg', 'category_id' => $category->id,
+        ]);
+
+        $this->seedCatalogue();
+
+        $this->assertSame(1, Drug::where('name', 'Metformin')->count());
+        $this->assertSame('500 mg', Drug::where('name', 'Metformin')->value('strength'));
+        $this->assertSame(100, Drug::where('name', 'Metformin')->firstOrFail()->unitsPerTop());
+    }
+
+    /**
      * The brand-only lines have no strength on the invoice. A naive lookup
      * would treat them as new on every run and report "created" forever, so
      * this checks the second run changes nothing.
      */
-    public function test_rows_without_a_strength_are_not_recreated_each_run(): void
-    {
+    public function test_rows_without_a_strength_are_not_recreated_each_run(): void    {
         $this->seedCatalogue();
 
         $before = Drug::whereNull('strength')->pluck('id')->sort()->values()->all();

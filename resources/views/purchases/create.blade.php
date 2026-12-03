@@ -5,7 +5,7 @@
     <h1 class="text-2xl font-bold text-[#1E2530] mb-1">Record Purchase</h1>
     <p class="text-sm text-[#64748b] mb-6">Add one or more Drugs or Products from the same supplier.</p>
 
-    <form method="POST" action="{{ route('purchases.store') }}" class="space-y-5">
+    <form method="POST" action="{{ route('purchases.store') }}" autocomplete="off" data-form-type="other" class="space-y-5">
         @csrf
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -35,14 +35,16 @@
             <div x-show="method !== 'cash' && method !== 'pay_later' && method !== 'check'" x-cloak>
                 <label class="block text-sm font-medium mb-1.5">Transaction number / reference</label>
                 <input type="text" name="payment_reference" value="{{ old('payment_reference') }}" x-bind:required="method !== 'cash' && method !== 'pay_later' && method !== 'check'"
+                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                       data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                        placeholder="e.g. transfer ID or slip number" class="w-full sm:w-1/2 border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[44px]">
             </div>
 
             {{-- Check: also store check number, check date and bank --}}
             <div x-show="method === 'check'" x-cloak class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div><label class="block text-sm font-medium mb-1.5">Check number</label><input type="text" name="check_number" value="{{ old('check_number') }}" x-bind:required="method === 'check'" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[44px]"></div>
+                <div><label class="block text-sm font-medium mb-1.5">Check number</label><input type="text" name="check_number" value="{{ old('check_number') }}" x-bind:required="method === 'check'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[44px]"></div>
                 <div><label class="block text-sm font-medium mb-1.5">Check date</label><input type="date" name="check_date" value="{{ old('check_date') }}" x-bind:required="method === 'check'" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[44px]"></div>
-                <div><label class="block text-sm font-medium mb-1.5">Bank</label><input type="text" name="check_bank" value="{{ old('check_bank') }}" x-bind:required="method === 'check'" placeholder="Bank the check is drawn on" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[44px]"></div>
+                <div><label class="block text-sm font-medium mb-1.5">Bank</label><input type="text" name="check_bank" value="{{ old('check_bank') }}" x-bind:required="method === 'check'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other" placeholder="Bank the check is drawn on" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[44px]"></div>
             </div>
 
             {{-- Pay later: due date with quick choices --}}
@@ -63,7 +65,7 @@
 
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
             <div><label class="block text-sm font-medium mb-1.5">Supplier invoice number (optional)</label>
-                <input type="text" name="supplier_invoice_no" value="{{ old('supplier_invoice_no') }}" placeholder="As printed on the supplier's invoice" class="w-full sm:w-1/2 border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[44px]">
+                <input type="text" name="supplier_invoice_no" value="{{ old('supplier_invoice_no') }}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other" placeholder="As printed on the supplier's invoice" class="w-full sm:w-1/2 border border-gray-200 rounded-lg px-3 py-2.5 text-sm min-h-[44px]">
             </div>
         </div>
 
@@ -75,20 +77,23 @@
                     <div class="grid flex-1 grid-cols-1 sm:grid-cols-4 gap-3">
                         <select name="items[0][item_type]" class="item-type border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required><option value="drug">Drug</option><option value="product">Product</option></select>
                         <select name="items[0][item_id]" class="drug-choice border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required><option value="">-- Select drug --</option>@foreach($drugs as $drug)<option value="{{ $drug->id }}">{{ $drug->name }} @if($drug->strength) ({{ $drug->strength }}) @endif</option>@endforeach</select>
-                        <select name="items[0][item_id]" class="product-choice hidden border border-gray-200 rounded-lg px-3 py-2.5 text-sm"><option value="">-- Select product --</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->name }} ({{ $product->sku }})</option>@endforeach</select>
-                        <input name="items[0][batch_number]" placeholder="Batch / reference" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
+                        <select class="product-choice hidden border border-gray-200 rounded-lg px-3 py-2.5 text-sm"><option value="">-- Select product --</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->name }} ({{ $product->sku }})</option>@endforeach</select>
+                        <input name="items[0][batch_number]" placeholder="Batch / reference" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
                     </div>
                     <button type="button" class="remove-purchase-line hidden mt-2 rounded-lg px-2 py-1 text-xl leading-none text-red-500 hover:bg-red-50 hover:text-red-700" title="Remove purchase item" aria-label="Remove purchase item">&times;</button>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                         <input type="number" min="1" name="items[0][quantity_received]" placeholder="Quantity" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
-                        <select name="items[0][quantity_unit]" class="purchase-unit border border-gray-200 rounded-lg px-3 py-2.5 text-sm"><option value="">Unit</option></select>
+                        <select name="items[0][quantity_unit]" class="purchase-unit border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required><option value="">Unit</option></select>
                         <input type="number" min="0" step="0.01" name="items[0][cost_per_unit]" placeholder="Cost / unit" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
                         <input type="number" min="0" step="0.01" name="items[0][selling_price_per_unit]" placeholder="Selling / unit" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required>
                         <label class="text-xs font-medium text-[#64748b]">Expiry date <span class="text-red-500">*</span><input type="date" name="items[0][expiry_date]" class="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm" required></label>
                     </div>
                     {{-- The invoice's own wording: "2 boxes", not "48 tablets". --}}
                     <p class="unit-preview text-xs font-medium text-[var(--brand-primary-dark)]"></p>
+                    {{-- What the rest of the app will call this stock, and the
+                         unit(s) the till is allowed to sell. --}}
+                    <p class="sell-preview text-xs text-[#64748b]"></p>
                 </div>
             </div>
             <p class="text-xs text-[#64748b] mt-3">Pick the unit the invoice uses - pack, box, bottle, strip or tablet - and enter the quantity and price in that unit. Stock is stored in base units. An expiry date is required on every line - for items that never expire, use a far-future date such as 31/12/2099 so it never appears in the alerts.</p>
@@ -164,22 +169,68 @@ document.addEventListener('alpine:init', () => {
         const cost = line.querySelector('[name*="[cost_per_unit]"]');
         const sell = line.querySelector('[name*="[selling_price_per_unit]"]');
         const preview = line.querySelector('.unit-preview');
+        const sellPreview = line.querySelector('.sell-preview');
 
         const levels = () => type.value === 'product'
             ? (productLevels[product.value] || [])
             : (drugLevels[drug.value] || []);
 
+        const capped = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+        // Whole money where it is whole, four decimals where dividing a pack
+        // by its base count does not land on a cent (120 / 28).
+        const money = (value) => {
+            const cents = Math.round(value * 100);
+            return Math.abs(value * 100 - cents) < 1e-6
+                ? (cents / 100).toFixed(2)
+                : value.toFixed(4);
+        };
+
         const refreshLabels = () => {
-            const level = levels().find((entry) => entry.key === unit.value);
+            const list = levels();
+            const level = list.find((entry) => entry.key === unit.value);
+            const base = list.length ? list[list.length - 1] : null;
             const name = level ? level.name : 'unit';
+            const factor = level ? Math.max(1, Number(level.factor) || 1) : 1;
 
             cost.placeholder = 'Cost / ' + name;
             sell.placeholder = 'Selling / ' + name;
 
             const count = parseInt(qty.value || '1', 10) || 1;
-            preview.textContent = level
-                ? count + ' ' + (count === 1 ? name : plural(name))
-                : '';
+            const parts = [];
+
+            if (level) {
+                const totalBase = count * factor;
+
+                if (factor > 1 || (base && base.name !== name)) {
+                    parts.push(
+                        count + ' ' + (count === 1 ? name : plural(name))
+                        + ' = ' + totalBase.toLocaleString() + ' '
+                        + plural(base ? base.name : name, totalBase)
+                    );
+                } else {
+                    parts.push(count + ' ' + (count === 1 ? name : plural(name)));
+                }
+
+                const costValue = parseFloat(cost.value);
+                const sellValue = parseFloat(sell.value);
+
+                if (Number.isFinite(costValue) && costValue > 0) {
+                    parts.push('cost ETB ' + money(costValue / factor) + ' / ' + (base ? base.name : name));
+                }
+
+                if (Number.isFinite(sellValue) && sellValue > 0) {
+                    parts.push('selling ETB ' + money(sellValue / factor) + ' / ' + (base ? base.name : name));
+                }
+            }
+
+            preview.textContent = parts.join(' · ');
+
+            // The till only sells the rungs ticked on the item's record. Show
+            // them here so the buyer sees the same answer the seller will.
+            const sold = list.filter((entry) => entry.sellable).map((entry) => capped(entry.name));
+
+            sellPreview.textContent = sold.length ? 'Sold as: ' + sold.join(', ') : '';
         };
 
         const syncUnits = () => {
@@ -216,6 +267,8 @@ document.addEventListener('alpine:init', () => {
         product.addEventListener('change', syncUnits);
         unit.addEventListener('change', refreshLabels);
         qty.addEventListener('input', refreshLabels);
+        cost.addEventListener('input', refreshLabels);
+        sell.addEventListener('input', refreshLabels);
 
         sync();
     };
@@ -227,6 +280,7 @@ document.addEventListener('alpine:init', () => {
         line.querySelectorAll('input').forEach(el => el.value = '');
         line.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
         line.querySelector('.unit-preview').textContent = '';
+        line.querySelector('.sell-preview').textContent = '';
         line.querySelector('.remove-purchase-line').classList.remove('hidden');
         lines.appendChild(line);
         bind(line);

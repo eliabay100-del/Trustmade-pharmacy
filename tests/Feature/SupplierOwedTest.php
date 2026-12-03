@@ -37,7 +37,7 @@ class SupplierOwedTest extends TestCase
         $this->branch = Branch::create(['name' => 'Main Branch']);
         $this->otherBranch = Branch::create(['name' => 'Other Branch']);
         $this->supplier = Supplier::create(['name' => 'Medi Supply', 'default_credit_days' => 45]);
-        $this->drug = Drug::create(['name' => 'Paracetamol', 'category_id' => DrugCategory::create(['name' => 'Pain relief'])->id]);
+        $this->drug = Drug::create(['name' => 'Paracetamol', 'category_id' => DrugCategory::create(['name' => 'Pain relief'])->id, 'unit_top' => 'pack', 'top_holds' => 10, 'unit_base' => 'tablet']);
         $this->owner = User::create([
             'name' => 'Owner', 'email' => 'owner@example.com', 'password' => 'password',
             'role' => User::ROLE_OWNER_ADMIN, 'branch_id' => null,

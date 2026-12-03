@@ -198,9 +198,10 @@ class MayamedCatalogueSeeder extends Seeder
         ],
         [
             'name' => 'X Worm', 'generic_name' => null, 'strength' => '500mg',
-            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 1, 'base' => 'tablet'],
             'category' => 'Anthelmintics',
-            'note' => 'Of 1: one tablet in a pack, sold as that one unit. Generic left blank because the invoice only gives the brand.',
+            'note' => 'Of 1: one tablet in a pack. A tablet is the base unit, so a pack and a tablet are the same count; the pack is not the thing being counted. Generic left blank because the invoice only gives the brand.',
         ],
 
         // --- Neurology and Antiepileptics ------------------------------------
@@ -531,9 +532,9 @@ class MayamedCatalogueSeeder extends Seeder
         [
             'name' => 'Imatox', 'generic_name' => 'Ondansetron', 'strength' => '4mg',
             'form' => 'tablet', 'unit_of_measure' => 'tablet',
-            'packing' => ['top' => 'pack', 'top_holds' => 10, 'base' => 'tablet'],
+            'packing' => ['top' => 'pack', 'top_holds' => 1, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
             'category' => 'Gastrointestinal',
-            'note' => '1*10: one strip of ten.',
+            'note' => '1*10: one strip of ten. The strip is a real rung, so a pack is ten tablets - it is not ten packs of ten.',
         ],
         [
             'name' => 'Imatox Injection', 'generic_name' => 'Ondansetron', 'strength' => null,
@@ -559,9 +560,10 @@ class MayamedCatalogueSeeder extends Seeder
         ],
         [
             'name' => 'Amlo Denk', 'generic_name' => null, 'strength' => '5+5',
-            'form' => 'tablet', 'unit_of_measure' => 'pack',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'pack', 'top_holds' => 10, 'middle' => 'strip', 'middle_holds' => 10, 'base' => 'tablet'],
             'category' => 'Cardiovascular',
-            'note' => '"tong" is the 10x10 notation, but the count is not printed, so it is sold whole.',
+            'note' => '"tong" is the 10x10 notation: 10 strips of 10 tablets, and strips are sold.',
         ],
         [
             'name' => 'Clopidogrel', 'generic_name' => 'Clopidogrel', 'strength' => '75mg',
@@ -762,9 +764,10 @@ class MayamedCatalogueSeeder extends Seeder
         ],
         [
             'name' => 'Folic Acid', 'generic_name' => 'Folic Acid', 'strength' => '5mg',
-            'form' => 'tablet', 'unit_of_measure' => 'tin',
+            'form' => 'tablet', 'unit_of_measure' => 'tablet',
+            'packing' => ['top' => 'tin', 'top_holds' => 30, 'base' => 'tablet'],
             'category' => 'Vitamins and Supplements',
-            'note' => 'Vitafolic, of 30, billed in a tin. A tin is sold whole.',
+            'note' => 'Vitafolic, of 30 tablets in a tin. The tin holds tablets, so the tablet is the base unit: buying one tin is 30 tablets, not one unit.',
         ],
         [
             'name' => 'Vitacal', 'generic_name' => 'Calcium', 'strength' => null,
@@ -994,6 +997,19 @@ class MayamedCatalogueSeeder extends Seeder
     ];
 
     /**
+     * Rows where a container genuinely is the thing on the shelf, so it is
+     * correct for the base unit to be a container even though the form is
+     * countable. Anything else in that shape is a packing gap, not a decision.
+     *
+     * Enforced by tools/catalogue-validate.php. Adding a row here without a
+     * reason is how a "pack of 100 tablets" quietly becomes one sellable unit.
+     */
+    private const SOLD_WHOLE = [
+        'Yasmin' => 'a 28-tablet cycle pack is dispensed whole; the pack is the sellable unit.',
+        'Flixase' => 'one nasal-spray bottle per pack; the spray itself is one sellable unit.',
+    ];
+
+    /**
      * Invoiced items deliberately matched to a row that already exists rather
      * than duplicated. Recorded here so the decision is visible instead of
      * looking like an omission.
@@ -1034,18 +1050,21 @@ class MayamedCatalogueSeeder extends Seeder
         $created = 0;
         $updated = 0;
 
+        // Matching is on a normalised key, never on the raw strings. "500 mg"
+        // and "500mg" are the same tablet; matching them literally is how the
+        // Mayamed import once put a second Metformin beside the first.
+        $existingByKey = [];
+        foreach (Drug::all() as $known) {
+            $existingByKey[$this->naturalKey($known->name, $known->strength)][] = $known;
+        }
+
         foreach (array_merge(self::DRUGS, self::LATE_DRUGS) as $row) {
             $categoryId = $this->categoryId($drugCategories, $row['category']);
 
-            // A bare where('strength', null) compiles to "strength = NULL",
-            // which matches no row in SQL, so those would look brand new on
-            // every run and always report "created". whereNull is the only
-            // correct form.
-            $query = Drug::where('name', $row['name']);
-            $existing = ($row['strength'] === null
-                    ? $query->whereNull('strength')
-                    : $query->where('strength', $row['strength']))
-                ->first();
+            $existing = $this->matchExisting(
+                $existingByKey[$this->naturalKey($row['name'], $row['strength'])] ?? [],
+                $row['form'] ?? null
+            );
 
             $packing = $row['packing'] ?? [
                 'top' => $row['unit_of_measure'],
@@ -1077,10 +1096,17 @@ class MayamedCatalogueSeeder extends Seeder
                 $attributes['minimum_stock_level'] = self::DRUG_MIN_STOCK;
             }
 
-            $drug = Drug::updateOrCreate(
-                ['name' => $row['name'], 'strength' => $row['strength']],
-                $attributes
-            );
+            if ($existing) {
+                $existing->update($attributes);
+                $drug = $existing;
+            } else {
+                // strength is part of the identity, so it is written only when
+                // the row is new. An existing row keeps the spelling it has.
+                $drug = Drug::create(array_merge($attributes, [
+                    'name' => $row['name'],
+                    'strength' => $row['strength'],
+                ]));
+            }
 
             $existing ? $updated++ : $created++;
             $this->say(sprintf('  %s %-38s %-12s [%s]', $existing ? 'updated' : 'created', $drug->name, $drug->strength ?? '-', $row['category']));
@@ -1164,6 +1190,49 @@ class MayamedCatalogueSeeder extends Seeder
         }
 
         return [$ids, $created];
+    }
+
+    /**
+     * The key two catalogue rows are "the same drug" by: name and strength,
+     * with case, spacing, punctuation and micro-sign spelling removed.
+     *
+     * "500 mg", "500mg" and "500 MG" are one tablet, not three. The same
+     * normalisation is used by tools/catalogue-validate.php, so a definition
+     * that passes the gate is one the seeder will not duplicate.
+     */
+    private function naturalKey(?string $name, ?string $strength): string
+    {
+        $clean = static function (?string $value): string {
+            $value = str_replace(['µ', 'μ'], 'u', strtolower((string) $value));
+
+            return (string) preg_replace('/[^a-z0-9]+/', '', $value);
+        };
+
+        return $clean($name) . '|' . $clean($strength);
+    }
+
+    /**
+     * Choose the row a definition line belongs to. Two rows can share a
+     * normalised key when a name is reused for a different form, so an exact
+     * form match wins; the first row is the fallback.
+     *
+     * @param  array<int, Drug>  $candidates
+     */
+    private function matchExisting(array $candidates, ?string $form): ?Drug
+    {
+        if ($candidates === []) {
+            return null;
+        }
+
+        if ($form !== null) {
+            foreach ($candidates as $candidate) {
+                if (strcasecmp(trim((string) $candidate->form), trim($form)) === 0) {
+                    return $candidate;
+                }
+            }
+        }
+
+        return $candidates[0];
     }
 
     /** @param array<string, int> $categories */

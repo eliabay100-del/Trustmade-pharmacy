@@ -24,6 +24,16 @@ class User extends Authenticatable
         self::ROLE_PHARMACIST_CLERK => 'Pharmacist / Clerk',
     ];
 
+    /**
+     * The database defaults active to true, but Eloquent does not read that
+     * default back after an insert. Keeping it on the model means a user made
+     * without an explicit flag (a test, or a future seeder) is active rather
+     * than null, which the role gate would treat as deactivated.
+     */
+    protected $attributes = [
+        'active' => true,
+    ];
+
     protected $fillable = [
         'name',
         'username',

@@ -79,6 +79,9 @@
                 <option value="sachet" @selected($inner === 'sachet')>Sachets</option>
                 <option value="ampoule" @selected($inner === 'ampoule')>Ampoules</option>
                 <option value="bottle" @selected($inner === 'bottle')>Bottles</option>
+                <option value="vial" @selected($inner === 'vial')>Vials</option>
+                <option value="tin" @selected($inner === 'tin')>Tins</option>
+                <option value="tube" @selected($inner === 'tube')>Tubes</option>
                 <option value="loose" @selected($inner === 'loose')>Loose items (tablets, pieces)</option>
                 <option value="none" @selected($inner === 'none')>Nothing — sold as one unit</option>
             </select>
@@ -161,17 +164,60 @@
     function plural(word, n) {
         if (n === 1) return word;
         if (word === 'box') return 'boxes';
+        if (word === 'suppository') return 'suppositories';
+        if (word === 'pessary') return 'pessaries';
         return word + 's';
+    }
+
+    // A container cannot contain itself, and a strip cannot hold strips. Hide
+    // those impossible choices instead of letting the server reject the form
+    // after the person has typed everything else.
+    function disableOption(select, value) {
+        [].forEach.call(select.options, function (option) {
+            option.disabled = option.value !== '' && option.value === value;
+        });
+    }
+
+    function firstEnabled(select) {
+        for (var i = 0; i < select.options.length; i++) {
+            if (!select.options[i].disabled) return select.options[i];
+        }
+
+        return null;
     }
 
     function render() {
         var t = top.value;
-        // Bottles, tins, vials, tubes and single pieces are never opened;
-        // everything else may hold something countable, including a unit this
-        // record already uses.
-        var soldWhole = (t === 'bottle' || t === 'tin' || t === 'vial' || t === 'tube' || t === 'piece');
+        // A piece is one piece. Every container - pack, box, bottle, tin,
+        // vial or tube - may hold something countable, or choose "Nothing" to
+        // be sold whole. The record's count, not its container word, decides.
+        var soldWhole = (t === 'piece');
         var bulk = !soldWhole;
+
+        if (bulk) {
+            disableOption(inner, t);
+        }
+
         var i = inner.value;
+
+        if (bulk && i === t) {
+            inner.value = 'none';
+            i = inner.value;
+        }
+
+        if (bulk && (i === 'strip' || i === 'loose')) {
+            disableOption(base, t);
+
+            if (base.value === t) {
+                var firstBase = firstEnabled(base);
+                if (firstBase) base.value = firstBase.value;
+            }
+        } else {
+            [].forEach.call(base.options, function (option) {
+                option.disabled = false;
+            });
+        }
+
         var isStrip = bulk && i === 'strip';
         var needsCount = bulk && i !== 'none';
         var word = t;
@@ -206,7 +252,7 @@
             text = 'Sold whole — 1 ' + word + ' is one ' + word + '.';
         } else if (isStrip) {
             perTop = holds * per;
-            text = '1 ' + word + ' = ' + holds + ' strips × ' + per + ' ' + plural(name, per)
+            text = '1 ' + word + ' = ' + holds + ' ' + plural('strip', holds) + ' × ' + per + ' ' + plural(name, per)
                  + ' = ' + perTop.toLocaleString() + ' ' + plural(name, perTop);
         } else {
             perTop = holds;
@@ -221,7 +267,7 @@
         sellMiddleWrap.style.display = isStrip ? '' : 'none';
         sellBaseWrap.style.display = (!bulk || i === 'none') ? 'none' : '';
 
-        minUnit.textContent = word + (word === 'box' ? 'es' : 's');
+        minUnit.textContent = plural(word, 2);
         var min = parseInt(minStock.value, 10) || 0;
         minConv.textContent = perTop > 1
             ? '= ' + (min * perTop).toLocaleString() + ' ' + plural(name, min * perTop)

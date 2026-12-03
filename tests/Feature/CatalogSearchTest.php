@@ -195,20 +195,73 @@ class CatalogSearchTest extends TestCase
     }
 
     /**
-     * The reason for the refactor: the sale screen must not carry the
-     * catalogue. This is the guard against someone re-adding the preload.
+     * The sale screen must list the catalogue in its dropdown - that is how the
+     * counter is used - but must not carry every item's packing, price and
+     * stock marker, which are fetched when an item is picked.
      */
-    public function test_the_sale_screen_no_longer_embeds_the_catalogue(): void
+    public function test_the_sale_screen_lists_items_without_embedding_their_numbers(): void
     {
-        $this->drug('Paracetamol');
+        $drug = $this->drug('Paracetamol');
         $this->drug('Amoxicillin');
 
         $html = $this->actingAs($this->clerk)->get(route('dispense.create'))
             ->assertOk()
             ->getContent();
 
-        $this->assertStringNotContainsString('drug:' . Drug::first()->id, $html);
+        $this->assertStringContainsString('value="drug:' . $drug->id . '"', $html);
+        $this->assertStringContainsString('Paracetamol', $html);
+
+        // The preload shape was {"drug:1":{"levels":... - that must be gone.
+        $this->assertStringNotContainsString('"drug:' . $drug->id . '":{"levels"', $html);
         // @json escapes slashes, so match the path rather than the full URL.
-        $this->assertStringContainsString('search-drug', $html);
+        $this->assertStringContainsString('item-data', $html);
+    }
+
+    /** Picking from the dropdown fetches that one item's units and price. */
+    public function test_picking_a_drug_returns_its_units_price_and_marker(): void
+    {
+        $drug = $this->drug('Paracetamol');
+        $this->stock($drug, 'B1', 40, '15.50');
+
+        $this->actingAs($this->clerk)
+            ->getJson(route('item.data', ['key' => 'drug:' . $drug->id]))
+            ->assertOk()
+            ->assertJsonPath('key', 'drug:' . $drug->id)
+            ->assertJsonPath('label', 'Paracetamol (500mg)')
+            ->assertJsonPath('price', 15.5)
+            ->assertJsonPath('marker', '#1 - 40 left')
+            ->assertJsonCount(3, 'levels');
+    }
+
+    public function test_picking_a_product_returns_its_units(): void
+    {
+        $product = Product::create([
+            'name' => 'Surgical Face Mask', 'sku' => 'FM-001',
+            'category_id' => ProductCategory::create(['name' => 'Consumables'])->id,
+        ]);
+
+        $this->actingAs($this->clerk)
+            ->getJson(route('item.data', ['key' => 'product:' . $product->id]))
+            ->assertOk()
+            ->assertJsonPath('key', 'product:' . $product->id)
+            ->assertJsonPath('label', 'Surgical Face Mask');
+    }
+
+    public function test_an_unknown_item_key_is_not_found(): void
+    {
+        // A blank key is an empty answer, not an error: the route smoke test
+        // visits every GET screen without parameters.
+        $this->actingAs($this->clerk)
+            ->getJson(route('item.data'))
+            ->assertOk()
+            ->assertExactJson([]);
+
+        $this->actingAs($this->clerk)
+            ->getJson(route('item.data', ['key' => 'drug:999999']))
+            ->assertNotFound();
+
+        $this->actingAs($this->clerk)
+            ->getJson(route('item.data', ['key' => 'nonsense']))
+            ->assertNotFound();
     }
 }

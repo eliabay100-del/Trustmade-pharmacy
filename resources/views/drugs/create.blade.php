@@ -4,18 +4,22 @@
 <div class="max-w-2xl mx-auto">
     <h1 class="text-2xl font-bold mb-6">Add New Drug</h1>
 
-    <form method="POST" action="{{ route('drugs.store') }}" class="bg-white rounded-lg shadow p-6 space-y-4">
+    <form method="POST" action="{{ route('drugs.store') }}" autocomplete="off" data-form-type="other" class="bg-white rounded-lg shadow p-6 space-y-4">
         @csrf
 
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
             <input type="text" name="name" value="{{ old('name') }}"
+                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                   data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
         </div>
 
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Generic Name</label>
             <input type="text" name="generic_name" value="{{ old('generic_name') }}"
+                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                   data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
                    class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
@@ -23,11 +27,15 @@
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Strength</label>
                 <input type="text" name="strength" placeholder="e.g. 500mg" value="{{ old('strength') }}"
+                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                       data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
                        class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Form</label>
                 <input type="text" name="form" placeholder="e.g. Tablet" value="{{ old('form') }}"
+                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                       data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other"
                        class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
         </div>

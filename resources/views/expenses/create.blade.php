@@ -12,7 +12,7 @@
     </div>
 @endif
 
-<form method="POST" action="{{ route('expenses.store') }}" class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 max-w-2xl space-y-5">
+<form method="POST" action="{{ route('expenses.store') }}" autocomplete="off" data-form-type="other" class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 max-w-2xl space-y-5">
     @csrf
     @if($bill)
         <input type="hidden" name="bill" value="{{ $bill->id }}">

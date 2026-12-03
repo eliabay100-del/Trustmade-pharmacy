@@ -82,9 +82,9 @@ class Setting extends Model
      * whose file is gone (restored database, cleaned storage) so the layout
      * falls back to the initials badge instead of a broken image.
      */
-    public static function logoPath(): ?string
+    public static function logoPath(?string $path = null): ?string
     {
-        $path = static::value('logo_path');
+        $path = $path ?? static::value('logo_path');
 
         return ($path && Storage::disk('public')->exists($path)) ? $path : null;
     }

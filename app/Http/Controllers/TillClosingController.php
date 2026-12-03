@@ -23,7 +23,8 @@ class TillClosingController extends Controller
         $user = auth()->user();
         $branchId = $this->resolveBranchId($request, $user);
 
-        $shift = ShiftOpening::currentFor($user, $branchId);
+        $shift = $request->attributes->get('current_shift')
+            ?? ShiftOpening::currentFor($user, $branchId);
         $periodStart = $this->periodStart($user->id, $branchId, $shift);
 
         // The float the shift started with. Without it the "expected" figure
@@ -39,9 +40,6 @@ class TillClosingController extends Controller
             $historyQuery->where('branch_id', $user->branch_id);
         }
         $closings = $historyQuery->paginate(10)->withQueryString();
-
-        // Single-branch install: no picker, the close belongs to the pharmacy.
-        $branchId = $user->branch_id ?: Branch::current()?->id;
 
         return view('till-closings.index', compact(
             'branchId',

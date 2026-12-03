@@ -18,7 +18,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The reminders are memoised inside the service. One instance per
+        // request means the dashboard and the sidebar badge share that work
+        // instead of each running the same open-purchase query.
+        $this->app->singleton(\App\Services\SupplierOwedService::class);
     }
 
     /**
@@ -38,23 +41,31 @@ class AppServiceProvider extends ServiceProvider
             $user = Auth::user();
             if ($user && $user->role === 'owner_admin') {
                 try {
-                    if (Schema::hasTable('purchase_batches')) {
+                    // Both tables exist once the migrations have run, but this
+                    // composer runs on every signed-in page and each check is a
+                    // query against MySQL's information_schema - which is slow
+                    // on a shared server. The answer cannot change mid-request,
+                    // so it is remembered for an hour instead of asked for twice
+                    // on every page.
+                    $tables = Cache::remember('schema:badge_tables', 3600, fn () => [
+                        'purchase_batches' => Schema::hasTable('purchase_batches'),
+                        'expenses' => Schema::hasTable('expenses'),
+                    ]);
+
+                    $alertDays = max(1, (int) Setting::value('supplier_alert_days', '7'));
+
+                    if ($tables['purchase_batches']) {
                         $cacheKey = 'owed_badge:' . ($user->branch_id ?? 'all');
-                        $badge = Cache::remember($cacheKey, 60, function () use ($user) {
+                        $badge = Cache::remember($cacheKey, 60, function () use ($user, $alertDays) {
                             return app(\App\Services\SupplierOwedService::class)
-                                ->reminderData($user->branch_id, max(1, (int) Setting::value('supplier_alert_days', '7')))['badge_count'];
+                                ->reminderData($user->branch_id, $alertDays)['badge_count'];
                         });
                     }
 
                     // Monthly bills due — the count on the Alerts link, so a
                     // reminder is noticed without opening the page.
-                    if (Schema::hasTable('expenses')) {
-                        $billsBadge = Cache::remember('bills_due_badge:' . ($user->branch_id ?? 'all'), 60, function () use ($user) {
-                            return \App\Models\Expense::dueBills(
-                                $user->branch_id,
-                                max(1, (int) Setting::value('supplier_alert_days', '7'))
-                            )->count();
-                        });
+                    if ($tables['expenses']) {
+                        $billsBadge = \App\Models\Expense::dueBillsCached($user->branch_id, $alertDays)->count();
                     }
                 } catch (\Throwable $e) {
                     $badge = 0;

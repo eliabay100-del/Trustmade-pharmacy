@@ -21,6 +21,9 @@ trait HasPackingLevels
     /** The words that describe a container rather than a countable piece. */
     public const CONTAINER_UNITS = ['pack', 'box', 'bottle', 'tin', 'vial', 'tube'];
 
+    /** Loose pieces a shelf count is never expressed in. */
+    private const LOOSE_BASE_UNITS = ['tablet', 'capsule', 'sachet', 'suppository', 'ampoule', 'plaster', 'pessary'];
+
     /**
      * The rungs of this record's packing, biggest first.
      *
@@ -34,37 +37,56 @@ trait HasPackingLevels
      */
     public function packingLevels(): array
     {
-        if ($this->unit_top) {
-            $levels = [[
-                'key' => 'top',
-                'name' => strtolower((string) $this->unit_top),
-                'factor' => $this->unitsPerTop(),
-                'sellable' => (bool) ($this->sell_top ?? true),
-            ]];
-
-            if ($this->unit_middle) {
-                $levels[] = [
-                    'key' => 'middle',
-                    'name' => strtolower((string) $this->unit_middle),
-                    'factor' => max(1, (int) $this->middle_holds),
-                    'sellable' => (bool) ($this->sell_middle ?? true),
-                ];
-                $levels[] = $this->baseLevel();
-
-                return $levels;
-            }
-
-            // A top that holds more than one thing still has a rung below it.
-            // A top that holds nothing (a bottle) is the only rung.
-            if ($this->unitsPerTop() > 1
-                || strcasecmp((string) ($this->unit_base ?? ''), (string) $this->unit_top) !== 0) {
-                $levels[] = $this->baseLevel();
-            }
-
-            return $levels;
+        if (! $this->unit_top) {
+            return $this->legacyPackingLevels();
         }
 
-        return $this->legacyPackingLevels();
+        $topName = strtolower(trim((string) $this->unit_top));
+        $baseName = strtolower(trim((string) ($this->unit_base ?: 'tablet')));
+
+        // A container cannot contain itself. Rows imported before the packing
+        // form was fixed can say "tin holding tins"; counting that as a rung
+        // would make 30 tins read as one. It is one countable unit.
+        if ($topName === $baseName || $topName === '') {
+            return [[
+                'key' => 'top',
+                'name' => $topName !== '' ? $topName : $baseName,
+                'factor' => 1,
+                'sellable' => (bool) ($this->sell_top ?? true),
+            ]];
+        }
+
+        // Without a count we cannot say how many fit inside. Stock is stored in
+        // the base unit, so show that rather than inventing a 1:1 container.
+        // The edit form asks for the missing count before this can be saved.
+        if ($this->top_holds === null || (int) $this->top_holds < 1) {
+            return [$this->baseLevel()];
+        }
+
+        $levels = [[
+            'key' => 'top',
+            'name' => $topName,
+            'factor' => max(1, $this->unitsPerTop()),
+            'sellable' => (bool) ($this->sell_top ?? true),
+        ]];
+
+        $middleName = strtolower(trim((string) $this->unit_middle));
+
+        // A middle rung that shares a name with either neighbour is an imported
+        // duplicate, not a real rung. Skip it; the factors were already
+        // preserved by unitsPerTop().
+        if ($middleName !== '' && $middleName !== $topName && $middleName !== $baseName) {
+            $levels[] = [
+                'key' => 'middle',
+                'name' => $middleName,
+                'factor' => max(1, (int) $this->middle_holds),
+                'sellable' => (bool) ($this->sell_middle ?? true),
+            ];
+        }
+
+        $levels[] = $this->baseLevel();
+
+        return $levels;
     }
 
     /**
@@ -124,6 +146,12 @@ trait HasPackingLevels
     {
         if (! $this->unit_top) {
             return $this->unitsPerStrip() * $this->stripsPerPack();
+        }
+
+        // The same word on both ends is a container holding itself, not a
+        // multiplier. Treat it as the single unit it describes.
+        if (strcasecmp((string) ($this->unit_base ?? ''), (string) $this->unit_top) === 0) {
+            return 1;
         }
 
         $top = max(1, (int) $this->top_holds);
@@ -191,10 +219,42 @@ trait HasPackingLevels
         return null;
     }
 
+    /**
+     * Which rung a posted unit means, or null when this item does not have it.
+     *
+     * Unlike levelKeyFor(), this never slides a word onto a different rung.
+     * "strip" on a pack of loose tablets is refused rather than silently
+     * posted as tablets: a purchase or a sale must name a rung the record
+     * actually has. It still understands the rung's key, its own name, and
+     * the three old position words ('pack', 'strip', 'tablet') when that
+     * position exists.
+     */
+    public function exactLevelKeyFor(string $unit): ?string
+    {
+        $unit = strtolower(trim($unit));
+        $levels = $this->packingLevels();
+
+        foreach ($levels as $level) {
+            if ($level['key'] === $unit || $level['name'] === $unit) {
+                return $level['key'];
+            }
+        }
+
+        $position = ['pack' => 'top', 'strip' => 'middle', 'tablet' => 'base'][$unit] ?? null;
+
+        foreach ($levels as $level) {
+            if ($position !== null && $level['key'] === $position) {
+                return $level['key'];
+            }
+        }
+
+        return null;
+    }
+
     /** Whether a sale may leave the shelf as this unit. */
     public function sellsIn(string $unit): bool
     {
-        $key = $this->levelKeyFor($unit);
+        $key = $this->exactLevelKeyFor($unit);
 
         return $key !== null && in_array($key, $this->sellableUnitKeys(), true);
     }
@@ -304,6 +364,53 @@ trait HasPackingLevels
         return implode(' ', $parts);
     }
 
+    /**
+     * The stock as the shelf reads it: strips for strip-packed medicines,
+     * bottles/tubes/vials for liquids and creams, packs/boxes for loose
+     * tablets. It deliberately never falls through to a loose tablet count.
+     *
+     * "9.5 strips" is something a person can count off the shelf; "95
+     * tablets" is not. The full breakdown is still available through
+     * describeQuantity() for receipts and the till.
+     */
+    public function describeStock($baseQty): string
+    {
+        $levels = $this->packingLevels();
+        $count = count($levels);
+
+        if ($count < 2) {
+            return $this->describeQuantity($baseQty);
+        }
+
+        $base = $levels[$count - 1]['name'];
+
+        $level = match (true) {
+            // A strip, bottle, vial or test strip is already a shelf unit.
+            ! in_array($base, self::LOOSE_BASE_UNITS, true) => $levels[$count - 1],
+            // Tablets and capsules in strips: read the strip.
+            $count >= 3 => $levels[1],
+            // Loose tablets with no strip: read the pack/box they came in.
+            default => $levels[0],
+        };
+
+        $factor = max(1, (float) $level['factor']);
+        $value = max(0, (float) $baseQty) / $factor;
+
+        return $this->formatStockValue($value) . ' ' . $this->plural($level['name'], $value);
+    }
+
+    /** Whole numbers stay whole; a part strip shows at most two decimals. */
+    private function formatStockValue(float $value): string
+    {
+        $rounded = round($value, 2);
+
+        if (abs($rounded - round($rounded)) < 0.005) {
+            return number_format($rounded);
+        }
+
+        return rtrim(rtrim(number_format($rounded, 2, '.', ','), '0'), '.');
+    }
+
     /** One readable line for lists: "Pack of 10 strips × 10 capsules". */
     public function packingSummary(): string
     {
@@ -342,15 +449,17 @@ trait HasPackingLevels
         return (float) $stockInBaseUnits <= $this->minimumInBaseUnits();
     }
 
-    private function plural(string $word, int $count): string
+    private function plural(string $word, $count): string
     {
-        if ($count === 1) {
+        if (abs((float) $count - 1.0) < 0.0001) {
             return $word;
         }
 
         return match ($word) {
             'sachet' => 'sachets',
             'box' => 'boxes',
+            'suppository' => 'suppositories',
+            'pessary' => 'pessaries',
             default => $word . 's',
         };
     }
@@ -363,8 +472,9 @@ trait HasPackingLevels
      * What the medicine / product form should show, whether or not the new
      * columns have been filled in yet.
      *
-     * "inner" is the form's own wording for what sits inside one pack or box:
-     * none (sold whole), strip, sachet, ampoule, bottle, or loose.
+     * "inner" is the form's own wording for what sits inside one container:
+     * none (sold whole), strip, sachet, ampoule, bottle, vial, tin, tube, or
+     * loose.
      *
      * @return array<string, mixed>
      */
@@ -409,25 +519,65 @@ trait HasPackingLevels
             return $state;
         }
 
-        $state['unit_top'] = (string) $this->unit_top;
-        $state['unit_base'] = (string) ($this->unit_base ?: 'tablet');
+        $top = strtolower((string) $this->unit_top);
+        $base = strtolower((string) ($this->unit_base ?: 'tablet'));
+
+        $state['unit_top'] = $top;
+        $state['unit_base'] = $base;
         $state['top_holds'] = $this->top_holds ?? '';
         $state['middle_holds'] = $this->middle_holds ?? '';
         $state['sell_middle'] = (bool) $this->sell_middle;
         $state['sell_base'] = (bool) $this->sell_base;
 
-        if ($this->unit_middle) {
-            $state['inner'] = 'strip';
-        } elseif ((int) $this->top_holds <= 1
-            && strcasecmp((string) $this->unit_base, (string) $this->unit_top) === 0) {
+        // A container that holds itself is sold whole. Do not show "Tin
+        // containing Tins": saving that combination is refused.
+        if ($top === $base) {
             $state['inner'] = 'none';
-        } elseif (in_array(strtolower((string) $this->unit_base), ['sachet', 'ampoule', 'bottle'], true)) {
-            $state['inner'] = strtolower((string) $this->unit_base);
-        } else {
-            $state['inner'] = 'loose';
+            $state['top_holds'] = '';
+            $state['middle_holds'] = '';
+            $state['sell_middle'] = false;
+
+            return $state;
         }
 
+        $middle = strtolower(trim((string) $this->unit_middle));
+
+        if ($middle !== '' && $middle !== $top && $middle !== $base) {
+            $state['inner'] = 'strip';
+
+            return $state;
+        }
+
+        // A duplicate middle was imported. Describe the chain it really means
+        // (top -> base) and keep the base-unit count the duplicate carried.
+        if ($middle !== '') {
+            $state['inner'] = $this->innerWordFor($base);
+            $state['top_holds'] = max(1, $this->unitsPerTop());
+            $state['middle_holds'] = '';
+            $state['sell_middle'] = false;
+
+            return $state;
+        }
+
+        if ($this->top_holds === null || (int) $this->top_holds < 1) {
+            // The form asks for the missing count before it will save.
+            $state['inner'] = $this->innerWordFor($base);
+            $state['top_holds'] = '';
+
+            return $state;
+        }
+
+        $state['inner'] = $this->innerWordFor($base);
+
         return $state;
+    }
+
+    /** The form's "one container contains ..." word for a base unit. */
+    private function innerWordFor(string $base): string
+    {
+        return in_array($base, ['sachet', 'ampoule', 'bottle', 'vial', 'tin', 'tube'], true)
+            ? $base
+            : 'loose';
     }
 
     /* ------------------------------------------------------------------
@@ -436,28 +586,55 @@ trait HasPackingLevels
 
     private function normalisePacking(): void
     {
-        $this->unit_top = strtolower(trim((string) $this->unit_top));
-        $this->unit_middle = $this->unit_middle
-            ? strtolower(trim((string) $this->unit_middle))
-            : null;
-        $this->unit_base = strtolower(trim((string) ($this->unit_base ?: 'tablet')));
+        $top = strtolower(trim((string) $this->unit_top));
+        $middle = strtolower(trim((string) ($this->unit_middle ?? '')));
+        $base = strtolower(trim((string) ($this->unit_base ?: 'tablet')));
 
-        if ($this->unit_middle) {
-            // A strip that holds nothing would make every count divide by one
-            // silently. Fail closed on a sensible minimum instead.
-            $this->middle_holds = max(1, (int) $this->middle_holds);
-            $this->top_holds = max(1, (int) $this->top_holds);
+        $this->unit_top = $top;
+        $this->unit_base = $base;
+
+        // A container cannot contain itself. Collapse it to one countable unit
+        // instead of letting the old count invent a 30-tin tin.
+        if ($top === $base) {
+            $this->unit_middle = null;
+            $this->top_holds = null;
+            $this->middle_holds = null;
+            $this->sell_top = true;
+            $this->sell_middle = false;
+            $this->sell_base = true;
+
+            return;
+        }
+
+        $this->unit_middle = $middle !== '' ? $middle : null;
+
+        if ($this->unit_middle !== null) {
+            $topHolds = max(1, (int) $this->top_holds);
+            $middleHolds = max(1, (int) $this->middle_holds);
+
+            if ($this->unit_middle === $top || $this->unit_middle === $base) {
+                // The same name cannot appear on two rungs. Keep the total
+                // conversion the duplicate held, then remove the extra rung.
+                $this->unit_middle = null;
+                $this->top_holds = $topHolds * $middleHolds;
+                $this->middle_holds = null;
+            } else {
+                $this->top_holds = $topHolds;
+                $this->middle_holds = $middleHolds;
+            }
         } else {
             // A rung that holds nothing cannot have a count.
             $this->middle_holds = null;
-        }
 
-        if ($this->top_holds !== null) {
-            $this->top_holds = max(1, (int) $this->top_holds);
+            if ($this->top_holds !== null && $this->top_holds !== '') {
+                $this->top_holds = max(1, (int) $this->top_holds);
+            } else {
+                $this->top_holds = null;
+            }
         }
 
         $this->sell_top = true;
-        $this->sell_middle = $this->unit_middle
+        $this->sell_middle = $this->unit_middle !== null
             ? ($this->sell_middle === null ? true : (bool) $this->sell_middle)
             : false;
         $this->sell_base = $this->sell_base === null ? true : (bool) $this->sell_base;

@@ -53,13 +53,13 @@ class BatchPriceController extends Controller
         ]);
 
         $batch->update([
-            'selling_price_per_unit' => round((float) $validated['selling_price_per_unit'], 2),
+            'selling_price_per_unit' => round((float) $validated['selling_price_per_unit'], 4),
         ]);
 
         return back()->with('success', sprintf(
             'Price for batch %s set to ETB %s.',
             $batch->batch_number,
-            number_format((float) $validated['selling_price_per_unit'], 2)
+            rtrim(rtrim(number_format((float) $validated['selling_price_per_unit'], 4, '.', ''), '0'), '.')
         ));
     }
 
@@ -71,7 +71,7 @@ class BatchPriceController extends Controller
     {
         $this->authorizeBatch($batch);
 
-        $price = round((float) $batch->selling_price_per_unit, 2);
+        $price = round((float) $batch->selling_price_per_unit, 4);
         $column = $batch->drug_id ? 'drug_id' : 'product_id';
 
         $affected = PurchaseBatch::where($column, $batch->{$column})
@@ -80,7 +80,7 @@ class BatchPriceController extends Controller
 
         return back()->with('success', sprintf(
             'ETB %s now applies to all %d open batch(es) of this item.',
-            number_format($price, 2),
+            rtrim(rtrim(number_format($price, 4, '.', ''), '0'), '.'),
             $affected
         ));
     }

@@ -3,7 +3,7 @@
 @section('content')
 <h1 class="text-2xl font-bold text-[#1E2530] mb-6">Edit Expense</h1>
 
-<form method="POST" action="{{ route('expenses.update', $expense->id) }}" class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 max-w-2xl space-y-5">
+<form method="POST" action="{{ route('expenses.update', $expense->id) }}" autocomplete="off" data-form-type="other" class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 max-w-2xl space-y-5">
     @csrf @method('PUT')
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

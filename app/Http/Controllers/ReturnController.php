@@ -67,7 +67,7 @@ class ReturnController extends Controller
         $request->validate([
             'issued_item_id' => 'required|exists:issued_items,id',
             'quantity' => 'required|integer|min:1',
-            'quantity_unit' => 'required|in:tablet,strip,pack',
+            'quantity_unit' => 'required|string|max:32',
             'refund_method' => 'required|in:' . implode(',', array_keys(Payment::METHODS)),
             'notes' => 'nullable|string|max:255',
         ]);
@@ -88,7 +88,14 @@ class ReturnController extends Controller
         }
 
         try {
-            $qtyBase = $catalogItem->toBaseQuantity((int) $request->quantity, $request->quantity_unit);
+            $unitKey = $catalogItem->exactLevelKeyFor((string) $request->quantity_unit);
+            if ($unitKey === null) {
+                return back()->withErrors([
+                    'quantity_unit' => 'That unit is not part of how this item is packed.',
+                ])->withInput();
+            }
+
+            $qtyBase = $catalogItem->toBaseQuantity((int) $request->quantity, $unitKey);
 
             $return = DB::transaction(function () use ($request, $user, $item, $qtyBase) {
                 $return = $this->inventoryService->restockCustomerReturn(
@@ -138,7 +145,7 @@ class ReturnController extends Controller
         $request->validate([
             'purchase_batch_id' => 'required|exists:purchase_batches,id',
             'quantity' => 'required|integer|min:1',
-            'quantity_unit' => 'required|in:tablet,strip,pack',
+            'quantity_unit' => 'required|string|max:32',
             'notes' => 'nullable|string|max:255',
         ]);
 
@@ -154,7 +161,14 @@ class ReturnController extends Controller
         }
 
         try {
-            $qtyBase = $catalogItem->toBaseQuantity((int) $request->quantity, $request->quantity_unit);
+            $unitKey = $catalogItem->exactLevelKeyFor((string) $request->quantity_unit);
+            if ($unitKey === null) {
+                return back()->withErrors([
+                    'quantity_unit' => 'That unit is not part of how this item is packed.',
+                ])->withInput();
+            }
+
+            $qtyBase = $catalogItem->toBaseQuantity((int) $request->quantity, $unitKey);
 
             $return = DB::transaction(function () use ($request, $user, $batch, $qtyBase) {
                 $return = $this->inventoryService->returnToSupplier(

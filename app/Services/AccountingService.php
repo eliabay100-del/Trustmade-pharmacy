@@ -133,4 +133,36 @@ class AccountingService {
 
         $this->postEntry('Till closing variance', $branchId, 'till_closing', $refId, $lines);
     }
+
+    /**
+     * Post the mirror image of an entry.
+     *
+     * Used when a document is deleted by mistake: the original stays in the
+     * books and a reversal cancels it, so the trial balance still explains
+     * itself. Expired, reported-on or audited periods keep their history.
+     */
+    public function reverseEntry(JournalEntry $entry, string $description): ?JournalEntry
+    {
+        $entry->loadMissing('ledgers.account');
+
+        $lines = $entry->ledgers->map(fn (Ledger $ledger) => [
+            'account_code' => $ledger->account->code,
+            'debit' => (float) $ledger->credit,
+            'credit' => (float) $ledger->debit,
+            'desc' => 'Reversal: ' . $ledger->description,
+        ])->all();
+
+        if ($lines === []) {
+            return null;
+        }
+
+        return $this->postEntry(
+            $description,
+            $entry->branch_id,
+            $entry->reference_type . '_reversal',
+            $entry->reference_id,
+            $lines,
+            $entry->date ? $entry->date->toDateString() : null
+        );
+    }
 }

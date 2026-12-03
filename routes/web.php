@@ -36,8 +36,6 @@ use App\Http\Controllers\BackupController;
 Route::get('/', [AuthController::class, 'showLogin'])->name('login');
 // Generated so the installed PWA picks up the pharmacy's own branding.
 Route::get('/manifest.webmanifest', ManifestController::class)->name('manifest');
-// Keep older cached login pages working while the canonical form uses /login.
-Route::post('/', [AuthController::class, 'login'])->name('login.legacy')->middleware('throttle:5,1');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit')->middleware('throttle:5,1');
 
 // --- Shift opening: the drawer count that starts a shift ---
@@ -87,6 +85,7 @@ Route::middleware(['auth', 'shift'])->group(function () {
         Route::get('/dispense/{order}/receipt', [ReceiptController::class, 'show'])->name('dispense.receipt');
         Route::get('/dispense/{order}/receipt/escpos', [ReceiptController::class, 'escpos'])->name('dispense.receipt.escpos');
         Route::get('/search-drug', [DispenseController::class, 'searchDrug'])->name('search.drug');
+        Route::get('/item-data', [DispenseController::class, 'itemData'])->name('item.data');
 
         Route::get('/till-closings', [TillClosingController::class, 'index'])->name('till-closings.index');
         Route::post('/till-closings', [TillClosingController::class, 'store'])->name('till-closings.store');
@@ -155,6 +154,10 @@ Route::middleware(['auth', 'shift'])->group(function () {
     // Plain-language names: "Owed to suppliers", "Pay supplier".
     // ============================================================
     Route::middleware(['role:owner_admin'])->group(function () {
+        // Deleting a purchase that was entered by mistake reverses its ledger
+        // entry, so it sits with the other books-level actions.
+        Route::delete('/purchases/{batch}', [PurchaseController::class, 'destroy'])->name('purchases.destroy');
+
         Route::get('/supplier-owed', [SupplierPaymentController::class, 'index'])->name('supplier-owed.index');
         Route::get('/supplier-owed/{supplier}', [SupplierPaymentController::class, 'show'])->name('supplier-owed.show');
         Route::get('/supplier-payments/{supplier}/create', [SupplierPaymentController::class, 'create'])->name('supplier-payments.create');

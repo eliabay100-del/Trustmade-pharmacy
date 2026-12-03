@@ -38,7 +38,7 @@ class ProductIntegrationTest extends TestCase
 
     public function test_mixed_purchase_creates_stock_and_accounting_records(): void
     {
-        $drug = Drug::create(['name' => 'Paracetamol', 'category_id' => DrugCategory::create(['name' => 'Pain relief'])->id]);
+        $drug = Drug::create(['name' => 'Paracetamol', 'category_id' => DrugCategory::create(['name' => 'Pain relief'])->id, 'unit_top' => 'pack', 'top_holds' => 10, 'unit_base' => 'tablet']);
         $product = Product::create([
             'name' => 'Face Wash', 'sku' => 'FW-001',
             'category_id' => ProductCategory::create(['name' => 'Skin Care'])->id,
@@ -50,7 +50,7 @@ class ProductIntegrationTest extends TestCase
             'purchase_date' => now()->toDateString(),
             'items' => [
                 ['item_type' => 'drug', 'item_id' => $drug->id, 'batch_number' => 'D-1', 'quantity_received' => 50, 'quantity_unit' => 'tablet', 'cost_per_unit' => 10, 'selling_price_per_unit' => 15, 'expiry_date' => now()->addYear()->toDateString()],
-                ['item_type' => 'product', 'item_id' => $product->id, 'batch_number' => 'P-1', 'quantity_received' => 20, 'quantity_unit' => 'tablet', 'cost_per_unit' => 40, 'selling_price_per_unit' => 60, 'expiry_date' => now()->addYears(5)->toDateString()],
+                ['item_type' => 'product', 'item_id' => $product->id, 'batch_number' => 'P-1', 'quantity_received' => 20, 'quantity_unit' => 'piece', 'cost_per_unit' => 40, 'selling_price_per_unit' => 60, 'expiry_date' => now()->addYears(5)->toDateString()],
             ],
         ]);
 
@@ -63,7 +63,7 @@ class ProductIntegrationTest extends TestCase
 
     public function test_mixed_sale_deducts_drug_and_product_stock_in_one_order(): void
     {
-        $drug = Drug::create(['name' => 'Paracetamol', 'category_id' => DrugCategory::create(['name' => 'Pain relief'])->id]);
+        $drug = Drug::create(['name' => 'Paracetamol', 'category_id' => DrugCategory::create(['name' => 'Pain relief'])->id, 'unit_top' => 'pack', 'top_holds' => 10, 'unit_base' => 'tablet']);
         $product = Product::create(['name' => 'Face Wash', 'sku' => 'FW-002', 'category_id' => ProductCategory::create(['name' => 'Skin Care'])->id, 'purchase_price' => 40, 'selling_price' => 60, 'minimum_stock_level' => 5]);
         PurchaseBatch::create(['drug_id' => $drug->id, 'supplier_id' => $this->supplier->id, 'branch_id' => $this->branch->id, 'batch_number' => 'D-2', 'quantity_received' => 10, 'quantity_remaining' => 10, 'cost_per_unit' => 10, 'selling_price_per_unit' => 15, 'expiry_date' => now()->addYear(), 'purchase_date' => now()]);
         PurchaseBatch::create(['product_id' => $product->id, 'supplier_id' => $this->supplier->id, 'branch_id' => $this->branch->id, 'batch_number' => 'P-2', 'quantity_received' => 10, 'quantity_remaining' => 10, 'cost_per_unit' => 40, 'selling_price_per_unit' => 60, 'purchase_date' => now()]);
@@ -72,7 +72,7 @@ class ProductIntegrationTest extends TestCase
             'customer_mode' => 'anonymous',
             'items' => [
                 ['drug_id' => 'drug:' . $drug->id, 'quantity' => 2, 'unit' => 'tablet', 'selling_price' => 15],
-                ['drug_id' => 'product:' . $product->id, 'quantity' => 1, 'unit' => 'tablet', 'selling_price' => 60],
+                ['drug_id' => 'product:' . $product->id, 'quantity' => 1, 'unit' => 'piece', 'selling_price' => 60],
             ],
             'payments' => [['payment_method' => 'cash', 'amount' => 90]],
         ]);

@@ -186,6 +186,62 @@ class PackingReconciliationTest extends TestCase
     }
 
     /**
+     * A bottle has one rung. The write-off screen must offer "bottle" rather
+     * than the old tablet/strip/pack, and posting it must take two bottles off
+     * the shelf - not two tablets.
+     */
+    public function test_a_one_rung_bottle_is_written_off_as_a_bottle(): void
+    {
+        $syrup = Drug::create([
+            'name' => 'Paracetamol Syrup',
+            'category_id' => $this->category->id,
+            'unit_top' => 'bottle',
+            'unit_base' => 'bottle',
+            'top_holds' => 1,
+            'minimum_stock_level' => 1,
+        ]);
+
+        $batch = PurchaseBatch::create([
+            'drug_id' => $syrup->id,
+            'supplier_id' => $this->supplier->id,
+            'branch_id' => $this->branch->id,
+            'batch_number' => 'SYR-1',
+            'quantity_received' => 5,
+            'quantity_remaining' => 5,
+            'cost_per_unit' => 40,
+            'selling_price_per_unit' => 55,
+            'expiry_date' => now()->addYear()->toDateString(),
+            'purchase_date' => now(),
+        ]);
+
+        $this->assertSame(['bottle'], array_column($syrup->packingLevels(), 'name'));
+
+        $this->actingAs($this->owner)->post(route('adjustments.store'), [
+            'purchase_batch_id' => $batch->id,
+            'quantity' => 2,
+            'quantity_unit' => 'bottle',
+            'reason' => 'damaged',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(3, (int) $batch->fresh()->quantity_remaining);
+    }
+
+    /** A unit the item is not packed in is refused instead of silently counted as one. */
+    public function test_a_write_off_rejects_a_unit_the_item_does_not_have(): void
+    {
+        $batch = $this->buy();
+
+        $this->actingAs($this->owner)->post(route('adjustments.store'), [
+            'purchase_batch_id' => $batch->id,
+            'quantity' => 1,
+            'quantity_unit' => 'crate',
+            'reason' => 'damaged',
+        ])->assertSessionHasErrors('quantity_unit');
+
+        $this->assertSame(96, (int) $batch->fresh()->quantity_remaining);
+    }
+
+    /**
      * The dashboard card links straight to the alerts list, so the number and
      * the list have to be the same answer. Low stock is per drug: two batches
      * of 60 are 120 on the shelf, even though each batch alone is under a

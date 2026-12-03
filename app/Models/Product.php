@@ -72,6 +72,12 @@ class Product extends Model
 
     public function getCurrentStockAttribute(): int
     {
+        // Lists use withSum(..., as current_stock); read that instead of
+        // querying once per product.
+        if (array_key_exists('current_stock', $this->attributes)) {
+            return (int) ($this->attributes['current_stock'] ?? 0);
+        }
+
         // Same rule as drugs: expired stock is not sellable stock, so it does
         // not count towards the product's on-hand figure or its minimum.
         return (int) $this->purchaseBatches()

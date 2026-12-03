@@ -89,6 +89,13 @@ class Drug extends Model
 
     public function getCurrentStockAttribute()
     {
+        // Lists use withSum(..., as current_stock), which puts the answer on
+        // the row in the same query. Use it instead of asking the database
+        // once per row.
+        if (array_key_exists('current_stock', $this->attributes)) {
+            return (float) ($this->attributes['current_stock'] ?? 0);
+        }
+
         // Expired stock is still on the shelf but cannot be sold, so it must
         // not make a drug look healthy. It stays visible on the Expired Stock
         // alert and in the inventory report, which read the batches directly.

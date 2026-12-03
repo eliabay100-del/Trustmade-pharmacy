@@ -6,6 +6,7 @@ use App\Models\Drug;
 use App\Models\DrugCategory;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DrugController extends Controller
 {
@@ -119,7 +120,7 @@ class DrugController extends Controller
             // Packing. Optional so that older callers which still post
             // unit_of_measure / units_per_strip keep working.
             'unit_top' => ['nullable', Rule::in(array_values(array_unique($tops)))],
-            'inner' => ['nullable', Rule::in(['none', 'strip', 'sachet', 'ampoule', 'bottle', 'loose'])],
+            'inner' => ['nullable', Rule::in(['none', 'strip', 'sachet', 'ampoule', 'bottle', 'vial', 'tin', 'tube', 'loose'])],
             'top_holds' => [
                 'nullable', 'integer', 'min:1', 'max:10000',
                 Rule::requiredIf(fn () => $this->holdsContents($request)),
@@ -145,6 +146,8 @@ class DrugController extends Controller
         unset($validated['inner']);
 
         if ($request->filled('unit_top')) {
+            $this->assertPackingCanExist($request);
+
             return array_merge($validated, $this->packingAttributes($request));
         }
 
@@ -160,19 +163,47 @@ class DrugController extends Controller
     /**
      * Does this packing describe anything countable inside the top unit?
      *
-     * Bottles, tins, vials and tubes are sold whole. Everything else - pack,
-     * box, or a unit an existing record already uses - may hold contents,
-     * which is what the form's "contains" answer decides.
+     * A container is not automatically "sold whole". The invoice carries a
+     * tin of 30 tablets and a tube of 20 tablets, so the record's own
+     * "contains" answer decides. Choosing "Nothing - sold as one unit" is how
+     * a bottle of syrup is described.
      */
     private function holdsContents(Request $request): bool
     {
-        $top = strtolower((string) $request->input('unit_top'));
+        return $request->input('inner', 'none') !== 'none';
+    }
 
-        if (in_array($top, ['bottle', 'tin', 'vial', 'tube'], true)) {
-            return false;
+    /**
+     * Refuse a packing sentence that cannot mean anything.
+     *
+     * The form can show "Tin containing Tins" when an old value is selected.
+     * Silently saving that as one unit is what hid the original tin/tube bug.
+     * Say so instead, and let the person choose "Nothing - sold as one unit".
+     */
+    private function assertPackingCanExist(Request $request): void
+    {
+        $top = strtolower((string) $request->input('unit_top'));
+        $inner = strtolower((string) $request->input('inner', 'none'));
+
+        if ($inner === 'none') {
+            return;
         }
 
-        return $request->input('inner', 'none') !== 'none';
+        $base = strtolower((string) $request->input('unit_base', 'tablet'));
+        $contents = in_array($inner, ['strip', 'loose'], true) ? $base : $inner;
+
+        if ($inner === 'strip' && $base === 'strip') {
+            throw ValidationException::withMessages([
+                'unit_base' => 'A strip must contain tablets, capsules or another counted piece, not more strips.',
+            ]);
+        }
+
+        if ($inner === $top || $contents === $top) {
+            throw ValidationException::withMessages([
+                'inner' => 'Choose something different inside the ' . $top
+                    . '. A container cannot contain itself; choose "Nothing - sold as one unit" if you sell it whole.',
+            ]);
+        }
     }
 
     /**
@@ -183,9 +214,9 @@ class DrugController extends Controller
      *
      *     -> top=pack, top_holds=10, middle=strip, middle_holds=10, base=capsule
      *
-     * A bottle, tin, vial or tube is sold whole, so it has one rung and the
-     * base unit is the container itself. Choosing "nothing" for a pack says
-     * the same thing: the pack is what you count.
+     * Choosing "Nothing - sold as one unit" makes the container itself the
+     * counting unit. Every other answer describes the rungs inside it: a tin
+     * of 30 tablets, a pack of 20 vials, a box of 10 strips of 12 tablets.
      *
      * @return array<string, mixed>
      */
@@ -196,11 +227,6 @@ class DrugController extends Controller
         $held = max(1, (int) $request->input('top_holds'));
         $perStrip = max(1, (int) $request->input('middle_holds'));
         $base = strtolower((string) $request->input('unit_base', 'tablet'));
-
-        // These four are never opened: the container is the counting unit.
-        // Everything else - pack, box, or any unit a record already uses - may
-        // hold something countable.
-        $soldWhole = in_array($top, ['bottle', 'tin', 'vial', 'tube'], true);
 
         $single = [
             'unit_top' => $top,
@@ -213,8 +239,12 @@ class DrugController extends Controller
             'sell_base' => true,
         ];
 
-        // Sold as it arrives: the container is the counting unit.
-        if ($soldWhole || $inner === 'none') {
+        // Sold as it arrives, or a "contents" that is the container itself.
+        // The second case would otherwise create two rungs with the same name
+        // and would make "10 bottles" mean ten bottles of bottles.
+        $contentsBase = in_array($inner, ['strip', 'loose'], true) ? $base : $inner;
+
+        if ($inner === 'none' || $inner === $top || $contentsBase === $top) {
             return $single;
         }
 

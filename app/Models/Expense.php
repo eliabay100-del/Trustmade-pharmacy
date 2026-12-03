@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * PART C — a single expense (rent, electricity, ...). Posting happens in
@@ -129,5 +130,37 @@ class Expense extends Model
             })
             ->sortBy(fn ($bill) => $bill->reminderDate()->timestamp)
             ->values();
+    }
+
+    /**
+     * Same list, cached for a minute. The dashboard and the sidebar badge ask
+     * for it in the same request; without this they each run the query.
+     */
+    public static function dueBillsCached($branchId = null, int $withinDays = 7): \Illuminate\Support\Collection
+    {
+        $key = 'bills_due:' . ($branchId ?? 'all') . ':' . $withinDays;
+        $cached = Cache::get($key);
+
+        // Store plain attribute arrays, not Eloquent objects: the default
+        // cache config does not unserialize classes, so a cached model comes
+        // back as __PHP_Incomplete_Class on a real (file/database) cache.
+        if (is_array($cached)) {
+            return collect($cached)
+                ->map(fn ($row) => (new static)->newFromBuilder($row))
+                ->values();
+        }
+
+        if ($cached instanceof \Illuminate\Support\Collection) {
+            return $cached;
+        }
+
+        if ($cached !== null) {
+            Cache::forget($key);
+        }
+
+        $bills = static::dueBills($branchId, $withinDays);
+        Cache::put($key, $bills->map->getAttributes()->all(), 60);
+
+        return $bills;
     }
 }

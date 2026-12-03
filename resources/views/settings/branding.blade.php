@@ -10,6 +10,7 @@
     @endif
 
     <form method="POST" action="{{ route('settings.branding.update') }}" enctype="multipart/form-data"
+          autocomplete="off" data-form-type="other"
           class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-4">
         @csrf
         @method('PUT')
@@ -17,18 +18,24 @@
         <div>
             <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Business Name</label>
             <input type="text" name="business_name" value="{{ old('business_name', $settings['business_name']) }}"
+                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                   data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                    class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30" required>
         </div>
 
         <div>
             <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Phone</label>
             <input type="text" name="business_phone" value="{{ old('business_phone', $settings['business_phone']) }}"
+                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                   data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                    class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30">
         </div>
 
         <div>
             <label class="block text-sm font-medium text-[#1E2530] mb-1.5">Address</label>
             <textarea name="business_address" rows="2"
+                      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                      data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                       class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30">{{ old('business_address', $settings['business_address']) }}</textarea>
         </div>
 

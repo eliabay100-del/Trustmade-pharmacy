@@ -9,8 +9,10 @@
             a price you set here is what every sale charges from now on.
         </p>
     </div>
-    <form method="GET" action="{{ route('batch-prices.index') }}" class="flex gap-2">
+    <form method="GET" action="{{ route('batch-prices.index') }}" autocomplete="off" data-form-type="other" class="flex gap-2">
         <input type="search" name="q" value="{{ $search }}" placeholder="Item or batch number"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+               data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-dashlane-ignore="true" data-protonpass-ignore="true" data-form-type="other"
                class="w-64 border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30">
         <button type="submit" class="border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-medium hover:bg-gray-50">Search</button>
         @if($search)
@@ -79,8 +81,8 @@
                             <form method="POST" action="{{ route('batch-prices.update', $batch) }}" class="flex items-center gap-2">
                                 @csrf
                                 @method('PUT')
-                                <input type="number" step="0.01" min="0" name="selling_price_per_unit"
-                                       value="{{ number_format((float) $batch->selling_price_per_unit, 2, '.', '') }}"
+                                <input type="number" step="0.0001" min="0" name="selling_price_per_unit"
+                                       value="{{ rtrim(rtrim(number_format((float) $batch->selling_price_per_unit, 4, '.', ''), '0'), '.') }}"
                                        class="w-28 border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm text-right focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/30">
                                 <button type="submit" class="text-sm font-medium text-[var(--brand-primary)] hover:underline">Save</button>
                             </form>
